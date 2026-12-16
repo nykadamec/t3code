@@ -379,6 +379,8 @@ const makePairServerConfig = Effect.fn(function* (input: {
     logWebSocketEvents: false,
     tailscaleServeEnabled: false,
     tailscaleServePort: DEFAULT_TAILSCALE_SERVE_PORT,
+    liveVoiceModel: "gemini-3.8-live",
+    liveVoiceApiVersion: "v1alpha",
   });
 });
 

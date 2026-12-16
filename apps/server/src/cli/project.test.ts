@@ -88,6 +88,8 @@ const makeConfig = (baseDir: string) =>
       logWebSocketEvents: false,
       tailscaleServeEnabled: false,
       tailscaleServePort: 443,
+      liveVoiceModel: "gemini-3.8-live",
+      liveVoiceApiVersion: "v1alpha",
     } satisfies ServerConfig.ServerConfig["Service"];
   });
 

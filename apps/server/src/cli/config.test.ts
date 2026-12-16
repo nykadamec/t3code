@@ -54,6 +54,8 @@ const minimalDesktopFlags = (baseDir: string) => ({
   tailscaleServeEnabled: Option.none<boolean>(),
   tailscaleServePort: Option.none<number>(),
   lan: Option.none<boolean>(),
+  liveVoiceModel: Option.none(),
+  liveVoiceApiVersion: Option.none(),
 });
 
 const encodeDesktopBootstrap = Schema.encodeEffect(Schema.fromJsonString(DesktopBackendBootstrap));
@@ -369,6 +371,8 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
         tailscaleServeEnabled: Option.none<boolean>(),
         tailscaleServePort: Option.none<number>(),
         lan: Option.none<boolean>(),
+        liveVoiceModel: Option.none(),
+        liveVoiceApiVersion: Option.none(),
       };
       const layerConfig = ConfigProvider.layer(
         ConfigProvider.fromEnv({
@@ -414,6 +418,8 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
         tailscaleServeEnabled: Option.none<boolean>(),
         tailscaleServePort: Option.none<number>(),
         lan: Option.none<boolean>(),
+        liveVoiceModel: Option.none(),
+        liveVoiceApiVersion: Option.none(),
       };
       const layerConfig = ConfigProvider.layer(
         ConfigProvider.fromEnv({ env: { T3CODE_DEV_AUTH_TOKEN: secret } }),
@@ -470,6 +476,8 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
           tailscaleServeEnabled: Option.none(),
           tailscaleServePort: Option.none(),
           lan: Option.none(),
+          liveVoiceModel: Option.none(),
+          liveVoiceApiVersion: Option.none(),
         },
         Option.none(),
       ).pipe(
@@ -508,6 +516,8 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
         logWebSocketEvents: false,
         tailscaleServeEnabled: false,
         tailscaleServePort: 443,
+        liveVoiceModel: "gemini-3.8-live",
+        liveVoiceApiVersion: "v1alpha",
       });
     }),
   );
@@ -547,6 +557,8 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
           tailscaleServeEnabled: Option.none(),
           tailscaleServePort: Option.none(),
           lan: Option.none(),
+          liveVoiceModel: Option.none(),
+          liveVoiceApiVersion: Option.none(),
         },
         Option.some("Debug"),
       ).pipe(
@@ -587,6 +599,8 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
         logWebSocketEvents: true,
         tailscaleServeEnabled: false,
         tailscaleServePort: 443,
+        liveVoiceModel: "gemini-3.8-live",
+        liveVoiceApiVersion: "v1alpha",
       });
     }),
   );
@@ -695,6 +709,8 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
           tailscaleServeEnabled: Option.none(),
           tailscaleServePort: Option.none(),
           lan: Option.none(),
+          liveVoiceModel: Option.none(),
+          liveVoiceApiVersion: Option.none(),
         },
         Option.none(),
       ).pipe(
@@ -744,6 +760,8 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
           tailscaleServeEnabled: Option.none(),
           tailscaleServePort: Option.none(),
           lan: Option.none(),
+          liveVoiceModel: Option.none(),
+          liveVoiceApiVersion: Option.none(),
         },
         Option.none(),
       ).pipe(
@@ -785,6 +803,8 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
           tailscaleServeEnabled: Option.none(),
           tailscaleServePort: Option.none(),
           lan: Option.none(),
+          liveVoiceModel: Option.none(),
+          liveVoiceApiVersion: Option.none(),
         },
         Option.none(),
         {
@@ -824,6 +844,8 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
         logWebSocketEvents: false,
         tailscaleServeEnabled: false,
         tailscaleServePort: 443,
+        liveVoiceModel: "gemini-3.8-live",
+        liveVoiceApiVersion: "v1alpha",
       });
     }),
   );
@@ -848,6 +870,8 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
           tailscaleServeEnabled: Option.none(),
           tailscaleServePort: Option.none(),
           lan: Option.none(),
+          liveVoiceModel: Option.none(),
+          liveVoiceApiVersion: Option.none(),
         },
         Option.none(),
       ).pipe(
@@ -888,6 +912,8 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
     tailscaleServeEnabled: Option.none<boolean>(),
     tailscaleServePort: Option.none<number>(),
     lan: Option.none<boolean>(),
+    liveVoiceModel: Option.none(),
+    liveVoiceApiVersion: Option.none(),
   });
 
   it.effect("uses the same unbracketed IPv6 wildcard for port selection and startup", () =>

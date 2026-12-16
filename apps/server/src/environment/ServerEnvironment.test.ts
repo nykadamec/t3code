@@ -67,6 +67,8 @@ const makeServerConfig = Effect.fn(function* (baseDir: string) {
     logWebSocketEvents: false,
     tailscaleServeEnabled: false,
     tailscaleServePort: 443,
+    liveVoiceModel: "gemini-3.8-live",
+    liveVoiceApiVersion: "v1alpha",
     port: 0,
     host: undefined,
     desktopBootstrapToken: undefined,

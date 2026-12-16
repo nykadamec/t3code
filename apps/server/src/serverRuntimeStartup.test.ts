@@ -96,6 +96,8 @@ it.effect.each([
         logWebSocketEvents: false,
         tailscaleServeEnabled: false,
         tailscaleServePort: 443,
+        liveVoiceModel: "gemini-3.8-live",
+        liveVoiceApiVersion: "v1alpha",
         mode: "web",
         cwd: "/bootstrap-project",
         host: "localhost",

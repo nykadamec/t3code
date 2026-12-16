@@ -70,6 +70,11 @@ import {
   EnvironmentSpeechPostProcessingResult,
   EnvironmentSpeechStatus,
   EnvironmentSpeechTranscriptionResult,
+  LiveVoiceAvailability,
+  LiveVoiceError,
+  LiveVoiceKeys,
+  LiveVoiceProvider,
+  LiveVoiceToken,
 } from "./speech.ts";
 import { PeerLinkClientPairingCredential, PeerLinkClientPairingRequest } from "./peerLink.ts";
 import { SecretReference } from "./secretReference.ts";
@@ -895,6 +900,41 @@ export class EnvironmentVoiceHttpApi extends HttpApiGroup.make("voice")
     })
       .middleware(EnvironmentVoiceBodyLimit)
       .middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.get("liveVoiceKeys", "/api/voice/live/keys", {
+      headers: OptionalBearerHeaders,
+      success: LiveVoiceKeys,
+      error: EnvironmentScopedOperationErrors,
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("setLiveVoiceKey", "/api/voice/live/:provider/key", {
+      headers: OptionalBearerHeaders,
+      params: Schema.Struct({ provider: LiveVoiceProvider }),
+      payload: Schema.Struct({
+        key: Schema.NullOr(
+          Schema.Union([Schema.RedactedFromValue(CloudSpeechApiKey), SecretReference]),
+        ),
+      }),
+      success: HttpApiSchema.NoContent,
+      error: EnvironmentScopedOperationErrors,
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.get("liveVoiceStatus", "/api/voice/live/status", {
+      headers: OptionalBearerHeaders,
+      success: LiveVoiceAvailability,
+      error: [...EnvironmentScopedOperationErrors, LiveVoiceError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("liveVoiceToken", "/api/voice/live/:provider/token", {
+      headers: OptionalBearerHeaders,
+      params: Schema.Struct({ provider: LiveVoiceProvider }),
+      success: LiveVoiceToken,
+      error: [...EnvironmentScopedOperationErrors, LiveVoiceError],
+    }).middleware(EnvironmentAuthenticatedAuth),
   )
   .add(
     HttpApiEndpoint.get("status", "/api/voice/status", {

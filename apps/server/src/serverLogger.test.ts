@@ -79,6 +79,8 @@ const layerConfig = (overrides: Partial<ServerConfig.ServerConfig["Service"]>) =
         logWebSocketEvents: false,
         tailscaleServeEnabled: false,
         tailscaleServePort: 443,
+        liveVoiceModel: "gemini-3.8-live",
+        liveVoiceApiVersion: "v1alpha",
         port: 0,
         host: undefined,
         desktopBootstrapToken: undefined,

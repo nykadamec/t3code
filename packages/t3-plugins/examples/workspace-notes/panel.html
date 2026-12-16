@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      :root {
+        color-scheme: light;
+      }
+      html.dark {
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        padding: 12px;
+        font: 13px system-ui, sans-serif;
+        background: var(--t3-background, transparent);
+        color: var(--t3-foreground, inherit);
+      }
+      textarea {
+        box-sizing: border-box;
+        width: 100%;
+        min-height: 70vh;
+        padding: 8px;
+        resize: vertical;
+        font: inherit;
+        color: inherit;
+        background: transparent;
+        border: 1px solid var(--t3-border, currentColor);
+        border-radius: 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <textarea id="notes" aria-label="Poznámky k projektu" placeholder="Napiš poznámku…"></textarea>
+    <script type="module">
+      const t3 = window.t3;
+      const notes = document.querySelector("#notes");
+
+      notes.value = t3.settings.get("notes") ?? "";
+      notes.addEventListener("input", () => {
+        void t3.settings.set("notes", notes.value);
+      });
+
+      const applyTheme = (theme) => document.documentElement.classList.toggle("dark", theme === "dark");
+      t3.on("theme", ({ theme }) => applyTheme(theme));
+    </script>
+  </body>
+</html>

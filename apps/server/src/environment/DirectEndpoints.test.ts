@@ -360,6 +360,8 @@ const layerServeConfig = (host = "127.0.0.1") =>
       port: 3773,
       tailscaleServeEnabled: true,
       tailscaleServePort: 443,
+      liveVoiceModel: "gemini-3.8-live",
+      liveVoiceApiVersion: "v1alpha",
     })),
   ).pipe(
     Layer.provide(ServerConfig.layerTest(process.cwd(), { prefix: "t3-direct-" })),

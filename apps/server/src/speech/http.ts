@@ -29,6 +29,7 @@ import {
 } from "../auth/http.ts";
 import * as SpeechPostProcessing from "./postProcessing.ts";
 import * as CloudSpeech from "./CloudSpeech.ts";
+import * as GoogleLiveVoiceService from "@t3tools/live-voice-google/server";
 import * as SpeechService from "./SpeechService.ts";
 
 const MAX_TRANSCRIBE_BODY_BYTES = SpeechService.MAX_SPEECH_BYTES + SPEECH_MAX_OPTIONS_BYTES + 4;
@@ -82,6 +83,7 @@ export const speechHttpApiLayer = HttpApiBuilder.group(
   Effect.fnUntraced(function* (handlers) {
     const speech = yield* SpeechService.SpeechService;
     const cloud = yield* CloudSpeech.CloudSpeech;
+    const live = yield* GoogleLiveVoiceService.GoogleLiveVoice;
     const postProcessing = yield* SpeechPostProcessing.SpeechPostProcessing;
     const guard = Effect.fnUntraced(function* (
       endpoint: string,
@@ -122,6 +124,45 @@ export const speechHttpApiLayer = HttpApiBuilder.group(
         Effect.fn("environment.voice.cloudModels")(function* (args) {
           yield* guard(args.endpoint.name);
           return { models: yield* cloud.models };
+        }),
+      )
+      .handle(
+        "liveVoiceKeys",
+        Effect.fn("environment.voice.liveVoiceKeys")(function* (args) {
+          yield* guard(args.endpoint.name);
+          return yield* live.configured.pipe(
+            Effect.catch((error) => failEnvironmentInternal("internal_error", error)),
+          );
+        }),
+      )
+      .handle(
+        "setLiveVoiceKey",
+        Effect.fn("environment.voice.setLiveVoiceKey")(function* (args) {
+          yield* guard(args.endpoint.name, AuthSettingsWriteScope);
+          const { key } = args.payload;
+          const value = key === null || Redacted.isRedacted(key) ? "" : key;
+          for (const scope of requiredScopesForServerSettingsPatch({
+            liveVoiceCredentials: { google: value },
+          })) {
+            yield* requireEnvironmentScope(scope);
+          }
+          yield* live
+            .setKey(key)
+            .pipe(Effect.catch((error) => failEnvironmentInternal("internal_error", error)));
+        }),
+      )
+      .handle(
+        "liveVoiceStatus",
+        Effect.fn("environment.voice.liveVoiceStatus")(function* (args) {
+          yield* guard(args.endpoint.name);
+          return yield* live.status;
+        }),
+      )
+      .handle(
+        "liveVoiceToken",
+        Effect.fn("environment.voice.liveVoiceToken")(function* (args) {
+          yield* guard(args.endpoint.name);
+          return yield* live.mintToken(args.params.provider);
         }),
       )
       .handle(

@@ -95,6 +95,8 @@ it.effect("parks automatic pull until activation without delaying command readin
         logWebSocketEvents: false,
         tailscaleServeEnabled: false,
         tailscaleServePort: 443,
+        liveVoiceModel: "gemini-3.8-live",
+        liveVoiceApiVersion: "v1alpha",
         mode: "desktop",
         cwd,
         host: "localhost",

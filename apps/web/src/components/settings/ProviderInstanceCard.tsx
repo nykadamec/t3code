@@ -42,6 +42,8 @@ import { cn } from "../../lib/utils";
 import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { normalizeProviderAccentColor } from "../../providerInstances";
+import { OPENCODE_ACP_INSTANCE_ID } from "@t3tools/builtin-providers/acp";
+import { OPENROUTER_ACP_INSTANCE_ID } from "@t3tools/builtin-providers/provider";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { DraftInput } from "../ui/draft-input";
@@ -921,6 +923,8 @@ export function ProviderInstanceCard({
   const urlAuthAction = liveProvider?.auth.action;
   const displayName =
     instance.displayName?.trim() || driverOption?.label || String(instance.driver);
+  const isBundled =
+    instanceId === OPENCODE_ACP_INSTANCE_ID || instanceId === OPENROUTER_ACP_INSTANCE_ID;
   const accentColor = normalizeProviderAccentColor(instance.accentColor);
   const managedPolicy = useManagedPolicy(environmentId);
   const instanceLocks = managedInstanceLocks(managedPolicy, instance.driver, m);
@@ -1243,6 +1247,11 @@ export function ProviderInstanceCard({
           <span className="min-w-0 flex-1">
             <span className="flex min-w-0 items-center gap-2">
               <span className="truncate text-sm font-medium text-foreground">{displayName}</span>
+              {isBundled ? (
+                <Badge variant="secondary" size="sm" className="shrink-0">
+                  <T>Bundled</T>
+                </Badge>
+              ) : null}
               {versionLabel ? (
                 <code className="max-w-24 shrink-0 truncate text-xs text-muted-foreground">
                   {versionLabel}

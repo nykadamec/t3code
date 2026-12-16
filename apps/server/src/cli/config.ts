@@ -7,7 +7,12 @@ import {
 } from "@t3tools/shared/observability";
 import * as OtelEnvironment from "@t3tools/shared/otelEnvironment";
 import { parsePersistedServerObservabilitySettings } from "@t3tools/shared/serverSettings";
-import { DesktopBackendBootstrap, PortSchema } from "@t3tools/contracts";
+import {
+  DesktopBackendBootstrap,
+  LiveVoiceApiVersion,
+  LiveVoiceModel,
+  PortSchema,
+} from "@t3tools/contracts";
 import * as Config from "effect/Config";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -30,6 +35,8 @@ import { expandHomePath, resolveBaseDir } from "../os-jank.ts";
 import { isProcessAlive, readPersistedServerRuntimeState } from "../serverRuntimeState.ts";
 import { isServerOwnershipHeld } from "../serverOwnership.ts";
 import { resolveHostCliCommand } from "./invocation.ts";
+
+const decodeLiveVoiceModel = Schema.decodeEffect(LiveVoiceModel);
 
 const modeFlag = Flag.Literals("mode", ServerConfig.RuntimeMode.literals).pipe(
   Flag.withDescription("Runtime mode. `desktop` keeps loopback defaults unless overridden."),
@@ -91,6 +98,18 @@ const tailscaleServePortFlag = Flag.Int("tailscale-serve-port").pipe(
 const lanFlag = Flag.Boolean("lan").pipe(
   Flag.withDescription(
     "Accept connections from your local network and tailnet, not only this machine (equivalent to T3CODE_LAN).",
+  ),
+  Flag.optional,
+);
+const liveVoiceModelFlag = Flag.String("live-voice-model").pipe(
+  Flag.withDescription(
+    "Gemini Live model (equivalent to T3CODE_LIVE_VOICE_MODEL). An environment can override it in Settings → Voice.",
+  ),
+  Flag.optional,
+);
+const liveVoiceApiVersionFlag = Flag.String("live-voice-api-version").pipe(
+  Flag.withDescription(
+    "Google Live token API version: v1alpha, v1beta or v1 (equivalent to T3CODE_LIVE_VOICE_API_VERSION).",
   ),
   Flag.optional,
 );
@@ -175,6 +194,14 @@ const EnvServerConfig = Config.all({
     Config.map(Option.getOrUndefined),
   ),
   lan: Config.Boolean("T3CODE_LAN").pipe(Config.option, Config.map(Option.getOrUndefined)),
+  liveVoiceModel: Config.String("T3CODE_LIVE_VOICE_MODEL").pipe(
+    Config.option,
+    Config.map(Option.getOrUndefined),
+  ),
+  liveVoiceApiVersion: Config.String("T3CODE_LIVE_VOICE_API_VERSION").pipe(
+    Config.option,
+    Config.map(Option.getOrUndefined),
+  ),
 });
 
 const DevAuthTokenConfig = Config.Redacted("T3CODE_DEV_AUTH_TOKEN").pipe(
@@ -211,6 +238,8 @@ export interface CliServerFlags {
   readonly tailscaleServeEnabled: Option.Option<boolean>;
   readonly tailscaleServePort: Option.Option<number>;
   readonly lan: Option.Option<boolean>;
+  readonly liveVoiceModel: Option.Option<string>;
+  readonly liveVoiceApiVersion: Option.Option<string>;
 }
 
 export interface CliAuthLocationFlags {
@@ -246,6 +275,8 @@ export const sharedServerCommandFlags = {
   tailscaleServeEnabled: tailscaleServeFlag,
   tailscaleServePort: tailscaleServePortFlag,
   lan: lanFlag,
+  liveVoiceModel: liveVoiceModelFlag,
+  liveVoiceApiVersion: liveVoiceApiVersionFlag,
 } as const;
 
 const resolveOptionPrecedence = <Value>(
@@ -306,6 +337,8 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
     tailscaleServeEnabled: flags.tailscaleServeEnabled ?? Option.none(),
     tailscaleServePort: flags.tailscaleServePort ?? Option.none(),
     lan: flags.lan ?? Option.none(),
+    liveVoiceModel: flags.liveVoiceModel ?? Option.none(),
+    liveVoiceApiVersion: flags.liveVoiceApiVersion ?? Option.none(),
   } satisfies CliServerFlags;
   const bootstrapFd = Option.getOrUndefined(normalizedFlags.bootstrapFd) ?? env.bootstrapFd;
   const bootstrapEnvelope =
@@ -431,6 +464,39 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
     ),
     () => 443,
   );
+  // Live voice defaults live in server config; an environment can pin its own
+  // model/version through ServerSettings. Flag beats env beats the built-in.
+  const invalidLiveVoiceValue = (message: string) =>
+    new Config.ConfigError(new Schema.SchemaError(new SchemaIssue.InvalidValue({ message })));
+  const liveVoiceModelRaw = Option.getOrElse(
+    resolveOptionPrecedence(
+      normalizedFlags.liveVoiceModel,
+      Option.fromUndefinedOr(env.liveVoiceModel),
+    ),
+    () => "gemini-3.8-live",
+  );
+  const liveVoiceModel = yield* decodeLiveVoiceModel(liveVoiceModelRaw).pipe(
+    Effect.mapError(() =>
+      invalidLiveVoiceValue(`Invalid T3CODE_LIVE_VOICE_MODEL: ${liveVoiceModelRaw}`),
+    ),
+  );
+  const liveVoiceApiVersionRaw = Option.getOrElse(
+    resolveOptionPrecedence(
+      normalizedFlags.liveVoiceApiVersion,
+      Option.fromUndefinedOr(env.liveVoiceApiVersion),
+    ),
+    () => "v1alpha",
+  );
+  const liveVoiceApiVersion: LiveVoiceApiVersion =
+    liveVoiceApiVersionRaw === "v1alpha" ||
+    liveVoiceApiVersionRaw === "v1beta" ||
+    liveVoiceApiVersionRaw === "v1"
+      ? liveVoiceApiVersionRaw
+      : yield* Effect.fail(
+          invalidLiveVoiceValue(
+            `T3CODE_LIVE_VOICE_API_VERSION must be v1alpha, v1beta or v1 (got ${liveVoiceApiVersionRaw}).`,
+          ),
+        );
   const staticDir = devUrl ? undefined : yield* ServerConfig.resolveStaticDir();
   const explicitHost = resolveOptionPrecedence(
     normalizedFlags.host,
@@ -554,6 +620,8 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
     logWebSocketEvents,
     tailscaleServeEnabled,
     tailscaleServePort,
+    liveVoiceModel,
+    liveVoiceApiVersion,
   };
 
   return config;
@@ -579,6 +647,8 @@ export const resolveCliAuthConfig = (
       tailscaleServeEnabled: Option.none(),
       tailscaleServePort: Option.none(),
       lan: Option.none(),
+      liveVoiceModel: Option.none(),
+      liveVoiceApiVersion: Option.none(),
     },
     cliLogLevel,
     options,
