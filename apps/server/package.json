@@ -100,7 +100,6 @@
     "@t3tools/secret-provider-definitions": "workspace:*",
     "@t3tools/secret-provider-onepassword": "workspace:*",
     "@t3tools/shared": "workspace:*",
-    "t3-plugins": "workspace:*",
     "@t3tools/source-control-testing": "workspace:*",
     "@t3tools/ssh": "workspace:*",
     "@t3tools/tailscale": "workspace:*",
@@ -111,6 +110,7 @@
     "effect-acp": "workspace:*",
     "effect-codex-app-server": "workspace:*",
     "graphql": "16.14.1",
+    "t3-plugins": "workspace:*",
     "vite-plus": "catalog:"
   },
   "engines": {

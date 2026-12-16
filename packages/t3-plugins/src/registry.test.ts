@@ -1,7 +1,12 @@
 import { describe, expect, it } from "@effect/vitest";
 
 import type { PluginManifest } from "./manifest.ts";
-import { buildRegistry, parseManifest, resolveSettings, validateManifestIssues } from "./registry.ts";
+import {
+  buildRegistry,
+  parseManifest,
+  resolveSettings,
+  validateManifestIssues,
+} from "./registry.ts";
 
 function manifest(input: object): PluginManifest {
   const parsed = parseManifest(input);
@@ -25,15 +30,19 @@ describe("resolveSettings", () => {
   });
 
   it("keeps valid values and fills the rest from defaults", () => {
-    expect(
-      resolveSettings(plugin, { notes: "hello", days: 7, mode: "slow" }),
-    ).toEqual({ notes: "hello", days: 7, mode: "slow" });
+    expect(resolveSettings(plugin, { notes: "hello", days: 7, mode: "slow" })).toEqual({
+      notes: "hello",
+      days: 7,
+      mode: "slow",
+    });
   });
 
   it("drops unknown keys, wrong types and out-of-range numbers", () => {
-    expect(
-      resolveSettings(plugin, { notes: 5, days: 99, mode: "other", extra: true }),
-    ).toEqual({ notes: "", days: 1, mode: "fast" });
+    expect(resolveSettings(plugin, { notes: 5, days: 99, mode: "other", extra: true })).toEqual({
+      notes: "",
+      days: 1,
+      mode: "fast",
+    });
   });
 });
 
@@ -56,7 +65,9 @@ describe("validateManifestIssues", () => {
           },
         ],
         panels: [{ id: "notes", title: "Notes", entry: "panel.html" }],
-        commands: [{ id: "open", title: "Open", action: { type: "open-url", url: "https://t3.codes" } }],
+        commands: [
+          { id: "open", title: "Open", action: { type: "open-url", url: "https://t3.codes" } },
+        ],
       },
     });
     expect(validateManifestIssues(plugin)).toEqual([]);
@@ -85,7 +96,13 @@ describe("validateManifestIssues", () => {
             ],
           },
         ],
-        commands: [{ id: "run", title: "Run", action: { type: "shell", command: "./run.sh", cwd: "plugin" } }],
+        commands: [
+          {
+            id: "run",
+            title: "Run",
+            action: { type: "shell", command: "./run.sh", cwd: "plugin" },
+          },
+        ],
       },
     });
     const issues = validateManifestIssues(plugin).join("\n");
@@ -145,7 +162,9 @@ describe("buildRegistry", () => {
         },
       ],
       panels: [{ id: "notes", title: "Notes", entry: "panel.html" }],
-      commands: [{ id: "run", title: "Run", action: { type: "open-url", url: "https://t3.codes" } }],
+      commands: [
+        { id: "run", title: "Run", action: { type: "open-url", url: "https://t3.codes" } },
+      ],
     },
   });
   const second = manifest({
@@ -171,7 +190,10 @@ describe("buildRegistry", () => {
   });
 
   it("keeps contributions from different plugins apart and orders pages", () => {
-    const registry = buildRegistry([{ manifest: first, enabled: true }, { manifest: second, enabled: true }]);
+    const registry = buildRegistry([
+      { manifest: first, enabled: true },
+      { manifest: second, enabled: true },
+    ]);
     expect(registry.panels.map((entry) => entry.pluginId)).toEqual([
       "example.first",
       "example.second",

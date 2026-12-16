@@ -713,6 +713,7 @@ const SETTINGS_SEARCH_ITEMS = [
       msg("tts text to speech speak read aloud Grok OpenRouter ElevenLabs voice playback"),
     ],
   },
+  {
     id: "live-voice-destination",
     title: msg("Talk with"),
     to: "/settings/voice",

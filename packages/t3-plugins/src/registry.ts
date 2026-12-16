@@ -114,10 +114,7 @@ export function validateManifestIssues(manifest: Manifest): ReadonlyArray<string
     if (command.action === undefined && command.handler === undefined) {
       issues.push(`Command "${command.id}" has neither an action nor a handler.`);
     }
-    if (
-      command.handler !== undefined &&
-      manifest.execution === "declarative"
-    ) {
+    if (command.handler !== undefined && manifest.execution === "declarative") {
       issues.push(`Command "${command.id}" has a handler but uses the declarative profile.`);
     }
     if (command.action?.type === "shell" && !manifest.capabilities.includes("shell:run")) {
@@ -226,8 +223,8 @@ export function buildRegistry(entries: ReadonlyArray<PluginEntry>): PluginRegist
   }
 
   settingsPages.sort((left, right) => {
-    const order = (left.page.order ?? Number.MAX_SAFE_INTEGER) -
-      (right.page.order ?? Number.MAX_SAFE_INTEGER);
+    const order =
+      (left.page.order ?? Number.MAX_SAFE_INTEGER) - (right.page.order ?? Number.MAX_SAFE_INTEGER);
     return order !== 0 ? order : left.page.title.localeCompare(right.page.title);
   });
 

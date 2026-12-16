@@ -79,9 +79,12 @@ export const make = Effect.fn("PluginService.make")(function* (): PluginService 
             typeof stored.settings === "object" && stored.settings !== null
               ? (stored.settings as Record<string, unknown>)
               : {},
-          consentedVersion: typeof stored.consentedVersion === "string" ? stored.consentedVersion : null,
+          consentedVersion:
+            typeof stored.consentedVersion === "string" ? stored.consentedVersion : null,
           consentedCapabilities: Array.isArray(stored.consentedCapabilities)
-            ? stored.consentedCapabilities.filter((item): item is string => typeof item === "string")
+            ? stored.consentedCapabilities.filter(
+                (item): item is string => typeof item === "string",
+              )
             : [],
           hiddenSettingsPages: Array.isArray(stored.hiddenSettingsPages)
             ? stored.hiddenSettingsPages.filter((item): item is string => typeof item === "string")
@@ -143,7 +146,8 @@ export const make = Effect.fn("PluginService.make")(function* (): PluginService 
             status: "invalid",
             issues: [parsed.message],
             consentedVersion: stored.consentedVersion,
-            consentedCapabilities: stored.consentedCapabilities as PluginSummary["consentedCapabilities"],
+            consentedCapabilities:
+              stored.consentedCapabilities as PluginSummary["consentedCapabilities"],
             settings: {},
             hiddenSettingsPages: [...stored.hiddenSettingsPages],
             iconUrl: null,
@@ -165,7 +169,8 @@ export const make = Effect.fn("PluginService.make")(function* (): PluginService 
           status,
           issues,
           consentedVersion: stored.consentedVersion,
-          consentedCapabilities: stored.consentedCapabilities as PluginSummary["consentedCapabilities"],
+          consentedCapabilities:
+            stored.consentedCapabilities as PluginSummary["consentedCapabilities"],
           settings: resolveSettings(manifest, stored.settings),
           hiddenSettingsPages: [...stored.hiddenSettingsPages],
           iconUrl: null,
@@ -206,7 +211,8 @@ export const make = Effect.fn("PluginService.make")(function* (): PluginService 
         ...stored,
         enabled,
         consentedVersion: enabled && manifest !== null ? manifest.version : stored.consentedVersion,
-        consentedCapabilities: enabled && manifest !== null ? [...manifest.capabilities] : stored.consentedCapabilities,
+        consentedCapabilities:
+          enabled && manifest !== null ? [...manifest.capabilities] : stored.consentedCapabilities,
       })),
     updateSettings: (id, settings) =>
       mutate(id, (stored, manifest) => ({

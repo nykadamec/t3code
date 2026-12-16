@@ -13,7 +13,9 @@
       body {
         margin: 0;
         padding: 12px;
-        font: 13px system-ui, sans-serif;
+        font:
+          13px system-ui,
+          sans-serif;
         background: var(--t3-background, transparent);
         color: var(--t3-foreground, inherit);
       }
@@ -42,7 +44,8 @@
         void t3.settings.set("notes", notes.value);
       });
 
-      const applyTheme = (theme) => document.documentElement.classList.toggle("dark", theme === "dark");
+      const applyTheme = (theme) =>
+        document.documentElement.classList.toggle("dark", theme === "dark");
       t3.on("theme", ({ theme }) => applyTheme(theme));
     </script>
   </body>

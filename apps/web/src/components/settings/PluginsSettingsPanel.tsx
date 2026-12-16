@@ -119,20 +119,32 @@ function PluginCard({
       </button>
       <div className="flex flex-1 flex-col gap-1 px-3.5 pt-3 pb-3">
         <div className="flex min-w-0 items-center gap-1.5">
-          <button type="button" onClick={onOpen} className="min-w-0 truncate text-left text-sm font-semibold hover:underline">
+          <button
+            type="button"
+            onClick={onOpen}
+            className="min-w-0 truncate text-left text-sm font-semibold hover:underline"
+          >
             {manifest?.name ?? view.summary.id}
           </button>
-          <span className="ms-auto shrink-0"><StatusBadge view={view} /></span>
+          <span className="ms-auto shrink-0">
+            <StatusBadge view={view} />
+          </span>
         </div>
         <p className="h-4 truncate text-xs text-muted-foreground">
           {view.summary.id}
           {manifest?.version ? ` · ${manifest.version}` : ""}
         </p>
-        <p className="line-clamp-2 h-9 text-xs leading-[18px] text-muted-foreground">{description}</p>
+        <p className="line-clamp-2 h-9 text-xs leading-[18px] text-muted-foreground">
+          {description}
+        </p>
         <div className="mt-auto flex min-h-6 flex-wrap items-center gap-x-1.5 gap-y-1 pt-1.5">
-          <Badge variant="outline" className="text-2xs">{manifest?.execution ?? "unknown"}</Badge>
+          <Badge variant="outline" className="text-2xs">
+            {manifest?.execution ?? "unknown"}
+          </Badge>
           {manifest?.capabilities.map((capability) => (
-            <Badge key={capability} variant="outline" className="text-2xs">{capability}</Badge>
+            <Badge key={capability} variant="outline" className="text-2xs">
+              {capability}
+            </Badge>
           ))}
           <div className="ms-auto flex shrink-0 items-center gap-1.5">
             <Switch
@@ -154,9 +166,13 @@ function PluginArtNotice() {
     <div className="flex items-center gap-3 rounded-xl border border-border/50 bg-muted/40 py-2.5 pr-3 pl-4">
       <PuzzleIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium"><T>Plugins are installed from a local folder</T></p>
+        <p className="text-sm font-medium">
+          <T>Plugins are installed from a local folder</T>
+        </p>
         <p className="text-xs text-muted-foreground">
-          {gt("Copy a plugin into the plugins folder of your T3 home, then reload the list. Nothing runs until you enable it.")}
+          {gt(
+            "Copy a plugin into the plugins folder of your T3 home, then reload the list. Nothing runs until you enable it.",
+          )}
         </p>
       </div>
     </div>
@@ -204,7 +220,11 @@ function SettingsField({
             onChange={(event) => onSave(fieldKey, event.currentTarget.value)}
             aria-label={field.title}
           >
-            {field.options.map((option) => <option key={option} value={option}>{option}</option>)}
+            {field.options.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
           </select>
         }
       />
@@ -223,7 +243,9 @@ function SettingsField({
           onBlur={(event) =>
             onSave(
               fieldKey,
-              field.type === "number" ? Number(event.currentTarget.value) : event.currentTarget.value,
+              field.type === "number"
+                ? Number(event.currentTarget.value)
+                : event.currentTarget.value,
             )
           }
           aria-label={field.title}
@@ -263,7 +285,9 @@ function PluginDetail({
       </Button>
 
       <div className="flex items-start gap-4">
-        <div className={`flex size-16 shrink-0 items-center justify-center rounded-xl bg-linear-to-br ${artClass(view.summary.id)}`}>
+        <div
+          className={`flex size-16 shrink-0 items-center justify-center rounded-xl bg-linear-to-br ${artClass(view.summary.id)}`}
+        >
           <Icon className="size-8" aria-hidden="true" />
         </div>
         <div className="min-w-0 flex-1">
@@ -276,7 +300,8 @@ function PluginDetail({
             {manifest?.version ? ` · v${manifest.version}` : ""}
           </p>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-            {view.issue ?? (typeof manifest?.description === "string" ? m(manifest.description) : null)}
+            {view.issue ??
+              (typeof manifest?.description === "string" ? m(manifest.description) : null)}
           </p>
         </div>
         <Button onClick={onToggle} disabled={busy || view.summary.status === "invalid"}>
@@ -286,16 +311,22 @@ function PluginDetail({
 
       {view.summary.issues.length > 0 ? (
         <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
-          <p className="font-medium"><T>Problems in this plugin</T></p>
+          <p className="font-medium">
+            <T>Problems in this plugin</T>
+          </p>
           <ul className="mt-1 list-inside list-disc text-xs">
-            {view.summary.issues.map((issue) => <li key={issue}>{issue}</li>)}
+            {view.summary.issues.map((issue) => (
+              <li key={issue}>{issue}</li>
+            ))}
           </ul>
         </div>
       ) : null}
 
       {!view.summary.enabled && manifest?.capabilities.length ? (
         <div className="rounded-lg border border-border bg-muted/40 p-3 text-sm">
-          <p className="font-medium"><T>Access this plugin will request</T></p>
+          <p className="font-medium">
+            <T>Access this plugin will request</T>
+          </p>
           <ul className="mt-1 list-inside list-disc text-xs text-muted-foreground">
             {manifest.capabilities.map((capability) => (
               <li key={capability}>
@@ -312,7 +343,9 @@ function PluginDetail({
 
       {manifest?.contributes.settings && Object.keys(manifest.contributes.settings).length > 0 ? (
         <section className="space-y-2">
-          <h3 className="text-sm font-semibold"><T>Settings</T></h3>
+          <h3 className="text-sm font-semibold">
+            <T>Settings</T>
+          </h3>
           <div className="divide-y divide-border/60 rounded-lg border border-border/70">
             {Object.keys(manifest.contributes.settings).map((key) => (
               <SettingsField key={key} view={view} fieldKey={key} onSave={onSaveSetting} />
@@ -323,7 +356,9 @@ function PluginDetail({
 
       {manifest?.contributes.settingsPages?.length ? (
         <section className="space-y-2">
-          <h3 className="text-sm font-semibold"><T>Settings pages</T></h3>
+          <h3 className="text-sm font-semibold">
+            <T>Settings pages</T>
+          </h3>
           <div className="divide-y divide-border/60 rounded-lg border border-border/70">
             {manifest.contributes.settingsPages.map((page) => (
               <SettingsRow
@@ -345,7 +380,9 @@ function PluginDetail({
 
       {manifest?.contributes.panels?.length ? (
         <section className="space-y-2">
-          <h3 className="text-sm font-semibold"><T>Right panel surfaces</T></h3>
+          <h3 className="text-sm font-semibold">
+            <T>Right panel surfaces</T>
+          </h3>
           <div className="divide-y divide-border/60 rounded-lg border border-border/70">
             {manifest.contributes.panels.map((panel) => (
               <SettingsRow key={panel.id} title={panel.title} description={panel.description}>
@@ -358,7 +395,9 @@ function PluginDetail({
 
       {manifest?.contributes.commands?.length ? (
         <section className="space-y-2">
-          <h3 className="text-sm font-semibold"><T>Commands</T></h3>
+          <h3 className="text-sm font-semibold">
+            <T>Commands</T>
+          </h3>
           <div className="divide-y divide-border/60 rounded-lg border border-border/70">
             {manifest.contributes.commands.map((command) => (
               <SettingsRow key={command.id} title={command.title} description={command.id}>
@@ -398,7 +437,7 @@ export function PluginsSettingsPanel() {
         return {
           summary,
           manifest,
-          issue: parsed._tag === "error" ? parsed.message : summary.issues[0] ?? null,
+          issue: parsed._tag === "error" ? parsed.message : (summary.issues[0] ?? null),
         };
       }),
     [query.data],
@@ -408,7 +447,8 @@ export function PluginsSettingsPanel() {
     if (filter === "installed" && !view.summary.enabled) return false;
     if (filter === "needs-review" && view.summary.status !== "needs-consent") return false;
     if (filter === "invalid" && view.summary.status !== "invalid") return false;
-    const text = `${view.summary.id} ${view.manifest?.name ?? ""} ${view.manifest?.description ?? ""}`.toLowerCase();
+    const text =
+      `${view.summary.id} ${view.manifest?.name ?? ""} ${view.manifest?.description ?? ""}`.toLowerCase();
     return text.includes(search.trim().toLowerCase());
   });
 
@@ -445,26 +485,30 @@ export function PluginsSettingsPanel() {
         <div className="flex flex-col gap-6">
           <div className="flex items-end justify-between gap-4">
             <div>
-              <h2 className="text-xl font-semibold"><T>Plugins</T></h2>
+              <h2 className="text-xl font-semibold">
+                <T>Plugins</T>
+              </h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 <T>Extend T3 Code with local plugins.</T>
               </p>
             </div>
             <div className="flex items-center gap-1.5">
               <Menu>
-                <MenuTrigger render={
-                  <Button variant="outline" size="icon-sm" aria-label={gt("Plugin actions")}>
-                    <EllipsisIcon className="size-4" />
-                  </Button>
-                } />
+                <MenuTrigger
+                  render={
+                    <Button variant="outline" size="icon-sm" aria-label={gt("Plugin actions")}>
+                      <EllipsisIcon className="size-4" />
+                    </Button>
+                  }
+                />
                 <MenuPopup align="end" className="w-64">
-                  <MenuItem onClick={() => void mutate("", () => reload({ environmentId, input: {} }))}>
+                  <MenuItem
+                    onClick={() => void mutate("", () => reload({ environmentId, input: {} }))}
+                  >
                     <RefreshCwIcon className="size-4" />
                     <T>Reload plugins</T>
                   </MenuItem>
-                  <MenuItem
-                    onClick={() => void navigator.clipboard?.writeText("~/.t3/plugins")}
-                  >
+                  <MenuItem onClick={() => void navigator.clipboard?.writeText("~/.t3/plugins")}>
                     <FileTextIcon className="size-4" />
                     <T>Copy plugins folder path</T>
                   </MenuItem>
@@ -500,9 +544,7 @@ export function PluginsSettingsPanel() {
             </div>
           </div>
 
-          {query.error !== null ? (
-            <p className="text-sm text-destructive">{query.error}</p>
-          ) : null}
+          {query.error !== null ? <p className="text-sm text-destructive">{query.error}</p> : null}
 
           {visible.length === 0 ? (
             <div className="rounded-xl border border-dashed border-border/70 px-4 py-10 text-center text-sm text-muted-foreground">

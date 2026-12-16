@@ -35,10 +35,7 @@ describe("PluginService", () => {
       const config = yield* ServerConfig.ServerConfig;
       const pluginDir = path.join(config.pluginsDir, "example.hello-world");
       yield* fs.makeDirectory(pluginDir, { recursive: true });
-      yield* fs.writeFileString(
-        path.join(pluginDir, "t3-plugin.json"),
-        JSON.stringify(manifest),
-      );
+      yield* fs.writeFileString(path.join(pluginDir, "t3-plugin.json"), JSON.stringify(manifest));
 
       const plugins = yield* PluginService.make();
       const found = yield* plugins.list();

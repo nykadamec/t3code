@@ -13,11 +13,11 @@ Plugin je složka s `t3-plugin.json` v kořeni. T3 Code ji načte z T3 home (vý
 
 Plugin musí zvolit nejnižší profil, který pokrývá jeho contributions; vyšší profil znamená víc oprávnění a důraznější souhlas.
 
-| Profil | Contribution | Co uživatel odsouhlasí |
-|---|---|---|
-| `declarative` | `settings`, `settingsPages`, commandy s `action` | nic se nespouští; jen review manifestu |
-| `sandboxed-ui` | `panels`, commandy s `handler` | kód běží v izolovaném frame bez sítě a souborů |
-| `trusted-worker` | `main`, capability `network` a `shell:run` | explicitní souhlas s každou capability |
+| Profil           | Contribution                                     | Co uživatel odsouhlasí                         |
+| ---------------- | ------------------------------------------------ | ---------------------------------------------- |
+| `declarative`    | `settings`, `settingsPages`, commandy s `action` | nic se nespouští; jen review manifestu         |
+| `sandboxed-ui`   | `panels`, commandy s `handler`                   | kód běží v izolovaném frame bez sítě a souborů |
+| `trusted-worker` | `main`, capability `network` a `shell:run`       | explicitní souhlas s každou capability         |
 
 ## Capabilities
 

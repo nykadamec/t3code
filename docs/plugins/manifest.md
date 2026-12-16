@@ -2,17 +2,17 @@
 
 Soubor `t3-plugin.json` v kořeni složky pluginu. Známé pole jsou níže; neznámá pole jsou při čtení ignorována, aby se dal manifest napsaný pro novější T3 Code aspoň zobrazit.
 
-| Pole | Typ | Povinné | Význam |
-|---|---|---|---|
-| `id` | string | ano | `^[a-z0-9][a-z0-9._-]*$`, max 128; zároveň název složky v `~/.t3/plugins` |
-| `name` | string | ano | Zobrazovaný název, 1–160 znaků |
-| `version` | string | ano | semver, např. `1.2.0` |
-| `apiVersion` | `1` | ano | Verze Plugin API; vyšší hodnotu host odmítne s „needs a newer T3 Code“ |
-| `execution` | `declarative` \| `sandboxed-ui` \| `trusted-worker` | ne, výchozí `declarative` | Nejvyšší oprávnění, které plugin potřebuje |
-| `capabilities` | pole `settings:own` \| `network` \| `shell:run` | ne, výchozí `[]` | Oprávnění, která uživatel odsouhlasí při zapnutí |
-| `main` | cesta k `.js`/`.mjs` | jen pro `trusted-worker` | Vstup workeru |
-| `description`, `author`, `homepage`, `icon`, `$schema` | string | ne | Prezentace v seznamu a detailu |
-| `contributes` | objekt | ne, výchozí `{}` | Co plugin přidává |
+| Pole                                                   | Typ                                                 | Povinné                   | Význam                                                                    |
+| ------------------------------------------------------ | --------------------------------------------------- | ------------------------- | ------------------------------------------------------------------------- |
+| `id`                                                   | string                                              | ano                       | `^[a-z0-9][a-z0-9._-]*$`, max 128; zároveň název složky v `~/.t3/plugins` |
+| `name`                                                 | string                                              | ano                       | Zobrazovaný název, 1–160 znaků                                            |
+| `version`                                              | string                                              | ano                       | semver, např. `1.2.0`                                                     |
+| `apiVersion`                                           | `1`                                                 | ano                       | Verze Plugin API; vyšší hodnotu host odmítne s „needs a newer T3 Code“    |
+| `execution`                                            | `declarative` \| `sandboxed-ui` \| `trusted-worker` | ne, výchozí `declarative` | Nejvyšší oprávnění, které plugin potřebuje                                |
+| `capabilities`                                         | pole `settings:own` \| `network` \| `shell:run`     | ne, výchozí `[]`          | Oprávnění, která uživatel odsouhlasí při zapnutí                          |
+| `main`                                                 | cesta k `.js`/`.mjs`                                | jen pro `trusted-worker`  | Vstup workeru                                                             |
+| `description`, `author`, `homepage`, `icon`, `$schema` | string                                              | ne                        | Prezentace v seznamu a detailu                                            |
+| `contributes`                                          | objekt                                              | ne, výchozí `{}`          | Co plugin přidává                                                         |
 
 ## `contributes`
 

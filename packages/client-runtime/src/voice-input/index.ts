@@ -27,7 +27,6 @@ export {
   startOpenRouterSignIn,
   finishOpenRouterSignIn,
   getOpenRouterSignInStatus,
-
   setLiveVoiceKey,
   transcribeCloudPcm,
   getEnvironmentSpeechStatus,

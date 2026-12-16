@@ -14,10 +14,10 @@ SDK a validátor pro T3 Code pluginy. Balíček je isomorfní (bez DOM, bez Reac
 
 Stejně jako v Orce platí, že plugin požádá o nejnižší profil, který mu stačí:
 
-| Profil | Co smí | Schválení |
-|---|---|---|
-| `declarative` | nastavení, settings pages, commandy s vestavěnou akcí | žádný kód se nespustí |
-| `sandboxed-ui` | navíc panely a code handlery v izolovaném frame | review manifestu |
+| Profil           | Co smí                                                                | Schválení                       |
+| ---------------- | --------------------------------------------------------------------- | ------------------------------- |
+| `declarative`    | nastavení, settings pages, commandy s vestavěnou akcí                 | žádný kód se nespustí           |
+| `sandboxed-ui`   | navíc panely a code handlery v izolovaném frame                       | review manifestu                |
 | `trusted-worker` | navíc `main` ve vlastním procesu a capability `network` / `shell:run` | explicitní souhlas s capability |
 
 Capability jsou `settings:own`, `network` a `shell:run`. Frame nemá síť ani soubory; `network` proto vyžaduje `trusted-worker`.

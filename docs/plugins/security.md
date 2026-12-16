@@ -4,10 +4,10 @@ Plugin je kód, který si uživatel sám nainstaloval do `~/.t3/plugins`. Model 
 
 ## Profily a oprávnění
 
-| Profil | Co běží | Schválení |
-|---|---|---|
-| `declarative` | nic; jen data z manifestu | review manifestu |
-| `sandboxed-ui` | HTML/kód v izolovaném frame | review manifestu |
+| Profil           | Co běží                       | Schválení                              |
+| ---------------- | ----------------------------- | -------------------------------------- |
+| `declarative`    | nic; jen data z manifestu     | review manifestu                       |
+| `sandboxed-ui`   | HTML/kód v izolovaném frame   | review manifestu                       |
 | `trusted-worker` | vlastní proces s capabilities | explicitní souhlas s každou capability |
 
 Capabilities: `settings:own`, `network`, `shell:run`. Souhlas je vázaný na verzi pluginu a sadu capabilities; každá změna vyžaduje nové potvrzení.
