@@ -1,0 +1,50 @@
+{
+  "$schema": "https://t3.codes/schemas/t3-plugin-v1.json",
+  "id": "example.workspace-notes",
+  "name": "Workspace notes",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "execution": "sandboxed-ui",
+  "description": "Vlastní stránka v Settings a vlastní panel v Right panelu.",
+  "capabilities": ["settings:own"],
+  "contributes": {
+    "settings": {
+      "notes": {
+        "type": "text",
+        "title": "Poznámky",
+        "multiline": true,
+        "default": ""
+      }
+    },
+    "settingsPages": [
+      {
+        "id": "notes",
+        "title": "Notes",
+        "icon": "icon.svg",
+        "order": 10,
+        "sections": [
+          {
+            "id": "notes",
+            "title": "Notes",
+            "rows": [
+              { "type": "setting", "key": "notes" },
+              {
+                "type": "markdown",
+                "markdown": "Stejné nastavení čte i panel vpravo. Ukládá se do `plugins.json` tohoto stroje."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "panels": [
+      {
+        "id": "notes",
+        "title": "Notes",
+        "icon": "icon.svg",
+        "entry": "panel.html",
+        "description": "Poznámky k tomuto projektu."
+      }
+    ]
+  }
+}

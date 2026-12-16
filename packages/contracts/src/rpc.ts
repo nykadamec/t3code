@@ -474,6 +474,13 @@ import {
   WorkflowRunsSubscribeInput,
 } from "./workflow.ts";
 import {
+  PluginList,
+  PluginSetEnabledInput,
+  PluginSetPageVisibleInput,
+  PluginUpdateSettingsInput,
+  PluginsListInput,
+} from "./plugins.ts";
+import {
   ScheduledTaskDeleteInput,
   ScheduledTaskDeleteResult,
   ScheduledTaskError,
@@ -706,6 +713,12 @@ export const WS_METHODS = {
   workflowsGetDefinition: "workflows.getDefinition",
   workflowsSaveDefinition: "workflows.saveDefinition",
   workflowsDeleteDefinition: "workflows.deleteDefinition",
+
+  pluginsList: "plugins.list",
+  pluginsReload: "plugins.reload",
+  pluginsSetEnabled: "plugins.setEnabled",
+  pluginsUpdateSettings: "plugins.updateSettings",
+  pluginsSetPageVisible: "plugins.setPageVisible",
 
   scheduledTasksSubscribe: "scheduledTasks.subscribe",
   homeWidgetsSubscribe: "homeWidgets.subscribe",
@@ -2634,6 +2647,36 @@ const WsWorkflowsDeleteDefinitionRpc = Rpc.make(WS_METHODS.workflowsDeleteDefini
   error: EnvironmentAuthorizationError,
 });
 
+const WsPluginsListRpc = Rpc.make(WS_METHODS.pluginsList, {
+  payload: PluginsListInput,
+  success: PluginList,
+  error: EnvironmentAuthorizationError,
+});
+
+const WsPluginsReloadRpc = Rpc.make(WS_METHODS.pluginsReload, {
+  payload: PluginsListInput,
+  success: PluginList,
+  error: EnvironmentAuthorizationError,
+});
+
+const WsPluginsSetEnabledRpc = Rpc.make(WS_METHODS.pluginsSetEnabled, {
+  payload: PluginSetEnabledInput,
+  success: PluginList,
+  error: EnvironmentAuthorizationError,
+});
+
+const WsPluginsUpdateSettingsRpc = Rpc.make(WS_METHODS.pluginsUpdateSettings, {
+  payload: PluginUpdateSettingsInput,
+  success: PluginList,
+  error: EnvironmentAuthorizationError,
+});
+
+const WsPluginsSetPageVisibleRpc = Rpc.make(WS_METHODS.pluginsSetPageVisible, {
+  payload: PluginSetPageVisibleInput,
+  success: PluginList,
+  error: EnvironmentAuthorizationError,
+});
+
 const WsScheduledTasksSubscribeRpc = Rpc.make(WS_METHODS.scheduledTasksSubscribe, {
   payload: ScheduledTaskListInput,
   success: ScheduledTaskListResult,
@@ -2846,6 +2889,11 @@ export const WsRpcGroup = RpcGroup.make(
   WsWorkflowsGetDefinitionRpc,
   WsWorkflowsSaveDefinitionRpc,
   WsWorkflowsDeleteDefinitionRpc,
+  WsPluginsListRpc,
+  WsPluginsReloadRpc,
+  WsPluginsSetEnabledRpc,
+  WsPluginsUpdateSettingsRpc,
+  WsPluginsSetPageVisibleRpc,
   WsScheduledTasksSubscribeRpc,
   WsHomeWidgetsSubscribeRpc,
   WsHomeWidgetsDeleteRpc,

@@ -72,6 +72,18 @@ const lanFlag = Flag.Boolean("lan").pipe(
   ),
   Flag.optional,
 );
+const liveVoiceModelFlag = Flag.String("live-voice-model").pipe(
+  Flag.withDescription(
+    "Gemini Live model (equivalent to T3CODE_LIVE_VOICE_MODEL). An environment can override it in Settings → Voice.",
+  ),
+  Flag.optional,
+);
+const liveVoiceApiVersionFlag = Flag.String("live-voice-api-version").pipe(
+  Flag.withDescription(
+    "Google Live token API version: v1alpha, v1beta or v1 (equivalent to T3CODE_LIVE_VOICE_API_VERSION).",
+  ),
+  Flag.optional,
+);
 
 export const sharedServerCommandFlags = {
   mode: modeFlag,
@@ -92,4 +104,6 @@ export const sharedServerCommandFlags = {
   tailscaleServeEnabled: tailscaleServeFlag,
   tailscaleServePort: tailscaleServePortFlag,
   lan: lanFlag,
+  liveVoiceModel: liveVoiceModelFlag,
+  liveVoiceApiVersion: liveVoiceApiVersionFlag,
 } as const;

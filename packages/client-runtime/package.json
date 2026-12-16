@@ -15,6 +15,10 @@
       "types": "./src/searchQueryHistory.ts",
       "default": "./src/searchQueryHistory.ts"
     },
+    "./live-voice": {
+      "types": "./src/live-voice/index.ts",
+      "default": "./src/live-voice/index.ts"
+    },
     "./pull-request-diff-fold": {
       "types": "./src/pullRequestDiffFold.ts",
       "default": "./src/pullRequestDiffFold.ts"
@@ -815,6 +819,7 @@
     "@pierre/diffs": "catalog:",
     "@t3tools/contracts": "workspace:*",
     "@t3tools/issue-tracker-linear": "workspace:*",
+    "@t3tools/live-voice-google": "workspace:*",
     "@t3tools/provider-acp-registry": "workspace:*",
     "@t3tools/provider-core": "workspace:*",
     "@t3tools/provider-cursor": "workspace:*",

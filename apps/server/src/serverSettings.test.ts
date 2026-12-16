@@ -1,3 +1,9 @@
+import { OPENCODE_ACP_INSTANCE_ID, builtinAcpConfig } from "@t3tools/builtin-providers/acp";
+import {
+  builtinOpenRouterAcpConfig,
+  OPENROUTER_ACP_INSTANCE_ID,
+} from "@t3tools/builtin-providers/provider";
+import { deriveProviderInstanceConfigMap } from "./provider/ProviderInstanceRegistryHydration.ts";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import {
@@ -270,6 +276,73 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
     }).pipe(Effect.provide(layerServerSettings())),
   );
 
+  it.effect("seeds the bundled providers into a fresh settings file", () =>
+    Effect.gen(function* () {
+      const serverConfig = yield* ServerConfig.ServerConfig;
+      const fileSystem = yield* FileSystem.FileSystem;
+      const serverSettings = yield* ServerSettingsModule.ServerSettingsService;
+
+      yield* fileSystem.remove(serverConfig.settingsPath, { force: true });
+
+      const settings = yield* serverSettings.getSettings;
+      assert.deepInclude(settings.providerInstances[ProviderInstanceId.make("opencode-acp")], {
+        driver: ProviderDriverKind.make("acpRegistry"),
+        displayName: "OpenCode (ACP)",
+        enabled: true,
+      });
+      assert.deepInclude(settings.textGenerators[ProviderInstanceId.make("openrouter")], {
+        kind: "openaiCompatible",
+        label: "OpenRouter",
+        baseUrl: "https://openrouter.ai/api/v1",
+        enabled: true,
+      });
+    }).pipe(Effect.provide(layerServerSettings())),
+  );
+
+  it.effect("does not overwrite user-configured bundled providers", () =>
+    Effect.gen(function* () {
+      const serverConfig = yield* ServerConfig.ServerConfig;
+      const fileSystem = yield* FileSystem.FileSystem;
+      const serverSettings = yield* ServerSettingsModule.ServerSettingsService;
+
+      yield* fileSystem.remove(serverConfig.settingsPath, { force: true });
+      yield* fileSystem.writeFileString(
+        serverConfig.settingsPath,
+        JSON.stringify({
+          providerInstances: {
+            "opencode-acp": { driver: "acpRegistry", displayName: "My ACP", enabled: false },
+            antigravity: { driver: "antigravity", enabled: true },
+          },
+          textGenerators: {
+            openrouter: {
+              kind: "openaiCompatible",
+              label: "My Router",
+              baseUrl: "https://example.test/v1",
+            },
+          },
+        }),
+      );
+
+      const settings = yield* serverSettings.getSettings;
+      assert.equal(
+        settings.providerInstances[ProviderInstanceId.make("opencode-acp")]?.displayName,
+        "My ACP",
+      );
+      assert.equal(
+        settings.providerInstances[ProviderInstanceId.make("opencode-acp")]?.enabled,
+        false,
+      );
+      assert.equal(
+        settings.textGenerators[ProviderInstanceId.make("openrouter")]?.baseUrl,
+        "https://example.test/v1",
+      );
+      assert.equal(
+        settings.providerInstances[ProviderInstanceId.make("antigravity")]?.enabled,
+        true,
+      );
+    }).pipe(Effect.provide(layerServerSettings())),
+  );
+
   it.effect("deep merges nested settings updates without dropping siblings", () =>
     Effect.gen(function* () {
       const serverSettings = yield* ServerSettingsModule.ServerSettingsService;
@@ -515,6 +588,8 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
       const settings = yield* serverSettings.getSettings;
 
       assert.deepEqual(settings.providerInstances, {
+        [OPENCODE_ACP_INSTANCE_ID]: builtinAcpConfig(),
+        [OPENROUTER_ACP_INSTANCE_ID]: builtinOpenRouterAcpConfig(),
         [ProviderInstanceId.make("codex")]: {
           driver: ProviderDriverKind.make("codex"),
           config: { binaryPath: "/opt/guard/bin/codex" },

@@ -99,6 +99,11 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   // The server runs this file: saving it is running code there, as a terminal does.
   [WS_METHODS.workflowsSaveDefinition]: AuthTerminalOperateScope,
   [WS_METHODS.workflowsDeleteDefinition]: AuthTerminalOperateScope,
+  // Enabling a plugin can load its code on this machine, as running a terminal command does.
+  [WS_METHODS.pluginsReload]: AuthTerminalOperateScope,
+  [WS_METHODS.pluginsSetEnabled]: AuthTerminalOperateScope,
+  [WS_METHODS.pluginsUpdateSettings]: AuthTerminalOperateScope,
+  [WS_METHODS.pluginsSetPageVisible]: AuthTerminalOperateScope,
   // Force stop kills agent processes, as Stop on a terminal does.
   [ORCHESTRATION_V2_WS_METHODS.forceStopThread]: AuthOrchestrationOperateScope,
   // A guest link hands thread access to someone outside, like a pairing link.

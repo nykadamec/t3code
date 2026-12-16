@@ -65,6 +65,9 @@ import {
 import { PullRequestMergeMethod } from "./pullRequest.ts";
 import {
   CloudSpeechModelId,
+  LiveVoiceApiVersion,
+  LiveVoiceDestination,
+  LiveVoiceModel,
   SpeechAcceleration,
   SpeechCorrectionCue,
   SpeechCustomWords,
@@ -641,6 +644,22 @@ export const ClientSettingsSchema = Schema.Struct({
     ),
   ),
   speechCorrectionWord: SpeechCorrectionCue.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
+  // Live voice (realtime conversation). Kept apart from dictation above.
+  liveVoiceDestination: LiveVoiceDestination.pipe(
+    Schema.withDecodingDefault(Effect.succeed({ kind: "off" as const })),
+  ),
+  liveVoiceVoice: Schema.String.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
+  liveVoiceSearchMode: Schema.Literals(["automatic", "google", "off"]).pipe(
+    Schema.withDecodingDefault(Effect.succeed("automatic" as const)),
+  ),
+  liveVoiceSendsMemory: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  liveVoiceSendsPersona: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  liveVoiceAskFirst: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  /** Experimental: keep the microphone open while the model speaks on the speaker, using platform AEC. */
+  liveVoiceTalkOverSpeaker: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  liveVoiceGreeting: Schema.String.check(Schema.isMaxLength(200)).pipe(
+    Schema.withDecodingDefault(Effect.succeed("")),
+  ),
   // A locale code or "system". Open string so new locales and downgrades need no migration.
   language: Schema.String.pipe(Schema.withDecodingDefault(Effect.succeed("en"))),
   snapShotEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
@@ -1474,6 +1493,10 @@ export function codexMcpToolApprovalKey(approval: CodexMcpToolApproval): string 
   return JSON.stringify([approval.projectId, approval.instanceId, approval.server, approval.tool]);
 }
 
+export const LiveVoiceCredentials = Schema.Struct({
+  google: CloudSpeechCredential,
+});
+
 export const ServerSettings = Schema.Struct({
   // Null means unmigrated; empty is authoritative and must not resurrect cleared preferences.
   favorites: Schema.NullOr(ModelFavorites).pipe(Schema.withDecodingDefault(Effect.succeed(null))),
@@ -1517,6 +1540,17 @@ export const ServerSettings = Schema.Struct({
     Schema.withDecodingDefault(
       Effect.succeed({ openai: "", xai: "", openrouter: "", elevenlabs: "" }),
     ),
+  ),
+  liveVoiceCredentials: LiveVoiceCredentials.pipe(
+    Schema.withDecodingDefault(Effect.succeed({ google: "" })),
+  ),
+  /** Null follows the server config default (CLI flag or T3CODE_LIVE_VOICE_MODEL). */
+  liveVoiceModel: Schema.NullOr(LiveVoiceModel).pipe(
+    Schema.withDecodingDefault(Effect.succeed(null)),
+  ),
+  /** Null follows the server config default (CLI flag or T3CODE_LIVE_VOICE_API_VERSION). */
+  liveVoiceApiVersion: Schema.NullOr(LiveVoiceApiVersion).pipe(
+    Schema.withDecodingDefault(Effect.succeed(null)),
   ),
   speechModelId: Schema.String.pipe(
     Schema.withDecodingDefault(Effect.succeed("handy-computer/parakeet-unified-en-0.6b-gguf")),
@@ -2284,6 +2318,11 @@ export const ServerSettingsPatch = Schema.Struct({
       elevenlabs: Schema.optionalKey(SettingsSecretValue),
     }),
   ),
+  liveVoiceCredentials: Schema.optionalKey(
+    Schema.Struct({ google: Schema.optionalKey(SettingsSecretValue) }),
+  ),
+  liveVoiceModel: Schema.optionalKey(Schema.NullOr(LiveVoiceModel)),
+  liveVoiceApiVersion: Schema.optionalKey(Schema.NullOr(LiveVoiceApiVersion)),
   speechModelId: Schema.optionalKey(Schema.String),
   speechAcceleration: Schema.optionalKey(SpeechAcceleration),
   speechModelUnloadTimeout: Schema.optionalKey(SpeechModelUnloadTimeout),

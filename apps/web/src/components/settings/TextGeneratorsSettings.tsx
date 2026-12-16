@@ -8,12 +8,14 @@ import {
   type TextGeneratorModel,
   type TextGeneratorUpdate,
 } from "@t3tools/contracts";
+import { OPENROUTER_PROVIDER_INSTANCE_ID } from "@t3tools/builtin-providers/provider";
 import { pickModelSelection } from "@t3tools/shared/model";
 import { AsyncResult } from "effect/reactivity";
 import { formatEnvironmentQueryError } from "~/state/query";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { CheckIcon, MoreVertical, PlusIcon, ServerIcon } from "lucide-react";
+import { Badge } from "../ui/badge";
 import { useId, useState } from "react";
 import { msg, T, useGT, useMessages, Var, plural, part } from "gt-react";
 
@@ -132,6 +134,11 @@ export function TextGeneratorsSettings({
                     badgeContent="none"
                   />
                   {name}
+                  {id === OPENROUTER_PROVIDER_INSTANCE_ID ? (
+                    <Badge variant="secondary" size="sm" className="shrink-0">
+                      <T>Bundled</T>
+                    </Badge>
+                  ) : null}
                 </span>
               }
               description={

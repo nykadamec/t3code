@@ -51,6 +51,12 @@ import { writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
 import { redactConfiguredUrl } from "@t3tools/shared/httpObservability";
 import { resolveSymlinkTarget } from "@t3tools/shared/symlink";
 import { isAgentMcpServerOff } from "@t3tools/shared/agentTools";
+import {
+  OPENROUTER_ACP_INSTANCE_ID,
+  OPENROUTER_API_KEY_ENV_NAME,
+  OPENROUTER_PROVIDER_INSTANCE_ID,
+  withBuiltinProviders,
+} from "@t3tools/builtin-providers";
 import * as ServerConfig from "./config.ts";
 import { type DeepPartial, deepMerge } from "@t3tools/shared/Struct";
 import { fromJsonStringPretty, fromLenientJson } from "@t3tools/shared/schemaJson";
@@ -94,6 +100,31 @@ export {
 const encodeServerSettings = Schema.encodeEffect(ServerSettings);
 const encodeServerSettingsJson = Schema.encodeUnknownEffect(fromJsonStringPretty(ServerSettings));
 const decodeServerSettings = Schema.decodeUnknownEffect(ServerSettings);
+
+/**
+ * Seed the instances bundled in @t3tools/builtin-providers when settings are loaded. Set
+ * T3CODE_DISABLE_BUILTIN_PROVIDERS=1 to run this build without them.
+ */
+const seedBuiltinProviders = (settings: ServerSettings): ServerSettings =>
+  process.env.T3CODE_DISABLE_BUILTIN_PROVIDERS === "1"
+    ? settings
+    : withBuiltinProviders(settings, {
+        commandPath: process.env.T3CODE_OPENCODE_ACP_PATH,
+      });
+
+const encodeSecretName = (value: string) => Buffer.from(value, "utf8").toString("base64url");
+
+/** Reuse the OpenRouter text generator's key for the ACP provider launched with OpenCode. */
+const copyOpenRouterKeyForAcp = Effect.gen(function* () {
+  const secretStore = yield* ServerSecretStore.ServerSecretStore;
+  const source = `text-generator-${encodeSecretName(OPENROUTER_PROVIDER_INSTANCE_ID)}-apiKey`;
+  const target = `provider-env-${encodeSecretName(OPENROUTER_ACP_INSTANCE_ID)}-${encodeSecretName(OPENROUTER_API_KEY_ENV_NAME)}`;
+  const existing = yield* secretStore.get(target);
+  if (Option.isSome(existing)) return;
+  const key = yield* secretStore.get(source);
+  if (Option.isNone(key)) return;
+  yield* secretStore.set(target, key.value);
+}).pipe(Effect.ignore);
 
 const textEncoder = new TextEncoder();
 const textDecoder = new TextDecoder();
@@ -497,7 +528,9 @@ export const readServerSettingsFromDisk = Effect.gen(function* () {
   const { settings: managed } = yield* ManagedPolicy.ManagedPolicy;
   const raw = yield* fs.readFileString(settingsPath).pipe(Effect.option);
   return managed.applyLocks(
-    Option.isNone(raw) ? managed.defaults : decodeSettingsFile(raw.value, managed).settings,
+    seedBuiltinProviders(
+      Option.isNone(raw) ? managed.defaults : decodeSettingsFile(raw.value, managed).settings,
+    ),
   );
 }).pipe(Effect.withSpan("ServerSettings.readServerSettingsFromDisk"));
 
@@ -1191,7 +1224,8 @@ const make = Effect.gen(function* () {
         yield* secretStore.remove(move.from).pipe(Effect.ignore);
       }
     }
-    return { settings: migrated, parseFailure };
+    yield* copyOpenRouterKeyForAcp;
+    return { settings: seedBuiltinProviders(migrated), parseFailure };
   });
 
   const settingsCache = yield* Cache.makeWith((_key: typeof cacheKey) => loadSettingsFromDisk, {

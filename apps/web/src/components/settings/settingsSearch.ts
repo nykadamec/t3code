@@ -40,6 +40,7 @@ export type SettingsPath =
   | "/settings/secrets"
   | "/settings/maintenance"
   | "/settings/labs"
+  | "/settings/plugins"
   | "/settings/about"
   | "/settings/archived";
 
@@ -122,6 +123,7 @@ export const SETTINGS_SECTION_LABELS: Readonly<Record<SettingsPath, string>> = {
   "/settings/secrets": msg("Secrets"),
   "/settings/maintenance": msg("Maintenance"),
   "/settings/labs": msg("Labs"),
+  "/settings/plugins": msg("Plugins"),
   "/settings/about": msg("About"),
   "/settings/voice": msg("Voice"),
   "/settings/archived": msg("Archive"),
@@ -167,6 +169,10 @@ const ALL_SETTINGS_NAV_GROUPS: ReadonlyArray<SettingsNavGroup> = [
     ],
   },
   {
+    heading: msg("Extensions"),
+    paths: ["/settings/plugins", "/settings/labs"],
+  },
+  {
     heading: msg("Code"),
     paths: ["/settings/projects", "/settings/source-control", "/settings/worktrees"],
   },
@@ -177,7 +183,7 @@ const ALL_SETTINGS_NAV_GROUPS: ReadonlyArray<SettingsNavGroup> = [
   {
     heading: msg("More"),
     headingHidden: true,
-    paths: ["/settings/maintenance", "/settings/labs", "/settings/about", "/settings/archived"],
+    paths: ["/settings/maintenance", "/settings/about", "/settings/archived"],
   },
 ];
 
@@ -707,6 +713,25 @@ const SETTINGS_SEARCH_ITEMS = [
       msg("tts text to speech speak read aloud Grok OpenRouter ElevenLabs voice playback"),
     ],
   },
+    id: "live-voice-destination",
+    title: msg("Talk with"),
+    to: "/settings/voice",
+    searchTerms: [
+      msg("gemini live realtime voice conversation speak talk google google live provider"),
+    ],
+  },
+  {
+    id: "live-voice-voice",
+    title: msg("Live voice voice"),
+    to: "/settings/voice",
+    searchTerms: [msg("gemini live voice speaker tone")],
+  },
+  {
+    id: "live-voice-talk-over-speaker",
+    title: msg("Talk over it on the speaker"),
+    to: "/settings/voice",
+    searchTerms: [msg("echo cancellation barge in speaker live voice")],
+  },
   {
     id: "voice-microphone",
     title: msg("Microphone"),
@@ -1192,6 +1217,12 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [
       msg("report bug problem t3 team send feedback agents tools automatic when i ask"),
     ],
+  },
+  {
+    id: "plugins",
+    title: msg("Plugins"),
+    to: "/settings/plugins",
+    searchTerms: [msg("plugins extensions add-on local folder plugin api")],
   },
   {
     id: "open-source-licenses",
@@ -1744,6 +1775,7 @@ const SETTINGS_CATEGORY_SCOPES: Readonly<Record<SettingsPath, SettingsSearchScop
   "/settings/chat": null,
   "/settings/diffs": null,
   "/settings/snap-shot": null,
+  "/settings/plugins": "environment",
   "/settings/keybindings": null,
   "/settings/providers": null,
   "/settings/threads": null,

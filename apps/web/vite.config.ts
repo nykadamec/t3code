@@ -526,6 +526,12 @@ export default defineConfig(({ command, mode }) => {
           }
         : {}),
     },
+    // Dev transforms default to esnext, which leaves `using` declarations in the served
+    // modules; Safari cannot parse them. Match the production build target so dev runs
+    // in the same browsers as a release build.
+    oxc: {
+      target: "es2022",
+    },
     // Tailwind needs devSourcemap to avoid Rolldown SOURCEMAP_BROKEN on sourcemapped builds.
     css: {
       devSourcemap: buildSourcemap !== false,

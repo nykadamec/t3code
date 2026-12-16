@@ -1,0 +1,30 @@
+{
+  "$schema": "https://t3.codes/schemas/t3-plugin-v1.json",
+  "id": "example.hello-world",
+  "name": "Hello world",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "execution": "declarative",
+  "description": "Nejmenší plugin: jedno nastavení a jeden command.",
+  "capabilities": [],
+  "contributes": {
+    "settings": {
+      "greeting": {
+        "type": "text",
+        "title": "Pozdrav",
+        "description": "Text, který plugin vrátí.",
+        "default": "Ahoj"
+      }
+    },
+    "commands": [
+      {
+        "id": "docs",
+        "title": "Otevřít dokumentaci pluginů",
+        "action": {
+          "type": "open-url",
+          "url": "https://t3.codes/docs/plugins"
+        }
+      }
+    ]
+  }
+}

@@ -19,6 +19,7 @@ import type {
   CloudSpeechModelId,
   CloudSpeechProvider,
   EnvironmentSpeechModelDownload,
+  LiveVoiceProvider,
   SettingsSecretValue,
   SpeechAcceleration,
   SpeechModelUnloadTimeout,
@@ -196,6 +197,52 @@ const uploadablePcm = (prepared: PreparedConnection, pcm: SpeechPcm) =>
   "s16le" in pcm && prepared.descriptor?.capabilities.voicePcm16 !== true
     ? speechPcm16ToFloat32(pcm.s16le)
     : pcm;
+
+export const getLiveVoiceKeys = (prepared: PreparedConnection) =>
+  request({
+    group: "voice",
+    prepared,
+    method: "GET",
+    path: (urls) => urls.liveVoiceKeys(),
+    run: ({ client, headers }) => client.liveVoiceKeys({ headers }),
+  });
+
+export const getLiveVoiceStatus = (prepared: PreparedConnection) =>
+  request({
+    group: "voice",
+    prepared,
+    method: "GET",
+    path: (urls) => urls.liveVoiceStatus(),
+    run: ({ client, headers }) => client.liveVoiceStatus({ headers }),
+  });
+
+/** A single-use Google credential. Never cache it: each call opens one session. */
+export const getLiveVoiceToken = (prepared: PreparedConnection, provider: LiveVoiceProvider) =>
+  request({
+    group: "voice",
+    prepared,
+    method: "POST",
+    path: (urls) => urls.liveVoiceToken({ params: { provider } }),
+    run: ({ client, headers }) => client.liveVoiceToken({ headers, params: { provider } }),
+  });
+
+export const setLiveVoiceKey = (
+  prepared: PreparedConnection,
+  provider: LiveVoiceProvider,
+  key: SettingsSecretValue | null,
+) =>
+  request({
+    group: "voice",
+    prepared,
+    method: "POST",
+    path: (urls) => urls.setLiveVoiceKey({ params: { provider } }),
+    run: ({ client, headers }) =>
+      client.setLiveVoiceKey({
+        headers,
+        params: { provider },
+        payload: { key: typeof key === "string" ? Redacted.make(key) : key },
+      }),
+  });
 
 export const transcribeCloudPcm = (
   prepared: PreparedConnection,

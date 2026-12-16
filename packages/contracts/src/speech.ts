@@ -2,7 +2,7 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as SchemaTransformation from "effect/SchemaTransformation";
-import { NonBlankString, TrimmedNonEmptyString } from "./baseSchemas.ts";
+import { EnvironmentId, NonBlankString, TrimmedNonEmptyString } from "./baseSchemas.ts";
 
 export const CloudSpeechApiKey = TrimmedNonEmptyString.check(
   Schema.isMaxLength(4096),
@@ -444,3 +444,116 @@ export const SpeechStreamEvent = Schema.Union([
   Schema.Struct({ type: Schema.Literal("error"), message: Schema.String }),
 ]);
 export type SpeechStreamEvent = typeof SpeechStreamEvent.Type;
+
+// ---------------------------------------------------------------------------
+// Live voice. A realtime, bidirectional voice conversation — deliberately
+// separate from dictation above: the browser never sees the provider API key.
+// ---------------------------------------------------------------------------
+
+export const LiveVoiceProvider = Schema.Literals(["google"]);
+export type LiveVoiceProvider = typeof LiveVoiceProvider.Type;
+export const LIVE_VOICE_LABELS = {
+  google: "Google Gemini Live",
+} as const;
+export const LIVE_VOICE_PROVIDER_NAMES = {
+  google: "Google",
+} as const;
+
+/** Google serves ephemeral Live tokens on v1alpha and is rolling them out to v1beta. */
+export const LiveVoiceApiVersion = Schema.Literals(["v1alpha", "v1beta", "v1"]);
+export type LiveVoiceApiVersion = typeof LiveVoiceApiVersion.Type;
+export const DEFAULT_LIVE_VOICE_MODEL = "gemini-3.8-live";
+export const DEFAULT_LIVE_VOICE_API_VERSION: LiveVoiceApiVersion = "v1alpha";
+
+export const LiveVoiceModel = TrimmedNonEmptyString.check(
+  Schema.isMaxLength(160),
+  Schema.isPattern(/^(?:models\/)?[a-z\d][a-z\d._-]*$/i),
+);
+export type LiveVoiceModel = typeof LiveVoiceModel.Type;
+
+export const LiveVoiceKeys = Schema.Struct({ google: Schema.Boolean });
+export type LiveVoiceKeys = typeof LiveVoiceKeys.Type;
+
+/** A single-use credential the server mints for one Google WebSocket connection. */
+export const LiveVoiceToken = Schema.Struct({
+  token: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(4096)),
+  websocketUrl: Schema.String.check(Schema.isPattern(/^wss:\/\//)),
+  model: LiveVoiceModel,
+  apiVersion: LiveVoiceApiVersion,
+  expiresAt: Schema.optionalKey(Schema.String),
+  newSessionExpiresAt: Schema.optionalKey(Schema.String),
+  voice: Schema.optionalKey(Schema.String),
+});
+export type LiveVoiceToken = typeof LiveVoiceToken.Type;
+
+export const LiveVoiceAvailability = Schema.Union([
+  Schema.Struct({
+    available: Schema.Literal(true),
+    provider: LiveVoiceProvider,
+    model: LiveVoiceModel,
+    apiVersion: LiveVoiceApiVersion,
+  }),
+  Schema.Struct({
+    available: Schema.Literal(false),
+    provider: LiveVoiceProvider,
+    reason: Schema.String,
+  }),
+]);
+export type LiveVoiceAvailability = typeof LiveVoiceAvailability.Type;
+
+export class LiveVoiceError extends Schema.TaggedError<LiveVoiceError>()(
+  "LiveVoiceError",
+  {
+    provider: LiveVoiceProvider,
+    reason: Schema.Literals([
+      "missing-key",
+      "unreadable-key",
+      "rejected-key",
+      "rate-limit",
+      "quota",
+      "unavailable",
+      "malformed-response",
+    ]),
+  },
+  { httpApiStatus: 422 },
+) {
+  override get message() {
+    const name = LIVE_VOICE_PROVIDER_NAMES[this.provider];
+    switch (this.reason) {
+      case "missing-key":
+        return `Add your ${name} API key in Settings → Voice.`;
+      case "unreadable-key":
+        return `Couldn’t read the ${name} API key. Unlock the vault on this environment or update it in Settings → Voice.`;
+      case "rejected-key":
+        return `${name} rejected this API key. Check its permissions and billing in Settings → Voice.`;
+      case "rate-limit":
+        return `${name} reached a usage limit. Try again shortly.`;
+      case "quota":
+        return `${name} has no Live quota left on this key. Check billing in Settings → Voice.`;
+      case "malformed-response":
+        return `${name} returned an unusable Live credential. Try again.`;
+      case "unavailable":
+        return `${name} Live couldn’t start. Try again later.`;
+    }
+  }
+}
+
+export const LiveVoiceToolCall = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+  args: Schema.Record(Schema.String, Schema.String),
+});
+export type LiveVoiceToolCall = typeof LiveVoiceToolCall.Type;
+
+export const LiveVoiceToolScheduling = Schema.Literals(["WHEN_IDLE", "SILENT"]);
+export type LiveVoiceToolScheduling = typeof LiveVoiceToolScheduling.Type;
+
+/** The user-facing destination for a live call. Kept separate from dictation. */
+export const LiveVoiceDestination = Schema.Union([
+  Schema.Struct({ kind: Schema.Literal("off") }),
+  Schema.Struct({
+    kind: Schema.Literal("google"),
+    environmentId: EnvironmentId,
+  }),
+]);
+export type LiveVoiceDestination = typeof LiveVoiceDestination.Type;

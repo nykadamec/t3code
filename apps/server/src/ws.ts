@@ -168,6 +168,7 @@ import * as ThreadLaunchService from "./orchestration-v2/ThreadLaunchService.ts"
 import * as ThreadMessageIntake from "./orchestration-v2/ThreadMessageIntake.ts";
 import * as DocumentText from "./provider/DocumentText.ts";
 import * as ScheduledTasks from "./scheduledTasks/ScheduledTaskService.ts";
+import * as PluginService from "./plugins/PluginService.ts";
 import * as Workflows from "./workflows/Workflows.ts";
 import * as WorkflowRuntime from "./workflows/WorkflowRuntime.ts";
 import * as SecretRequests from "./secrets/SecretRequests.ts";
@@ -2263,6 +2264,7 @@ export const layerServerConfigWsRpc = (options: {
       const usageLimitSources = yield* UsageLimitSources.UsageLimitSources;
       const mcpSessions = yield* McpProviderSessions.McpProviderSessions;
       const config = yield* ServerConfig.ServerConfig;
+      const plugins = yield* PluginService.make();
       const serverSettings = yield* ServerSettings.ServerSettingsService;
       const hostEnvironment = yield* HostProcess.Environment;
       const secretResolver = yield* SecretResolver.SecretResolver;
@@ -3950,6 +3952,13 @@ const layerWsRpc = (
           [WS_METHODS.workflowsSaveDefinition]: (input) =>
             workflowDefinitions.save(input.name, input.source),
           [WS_METHODS.workflowsDeleteDefinition]: (input) => workflowDefinitions.remove(input.name),
+          [WS_METHODS.pluginsList]: () => plugins.list(),
+          [WS_METHODS.pluginsReload]: () => plugins.reload(),
+          [WS_METHODS.pluginsSetEnabled]: (input) => plugins.setEnabled(input.id, input.enabled),
+          [WS_METHODS.pluginsUpdateSettings]: (input) =>
+            plugins.updateSettings(input.id, input.settings),
+          [WS_METHODS.pluginsSetPageVisible]: (input) =>
+            plugins.setPageVisible(input.id, input.pageId, input.visible),
           [WS_METHODS.scheduledTasksSubscribe]: (_input) =>
             scheduledTasks.subscribeList().pipe(Stream.map(withVisibleWebhookUrls)),
           [WS_METHODS.scheduledTasksUpsert]: (input) => scheduledTasks.upsert(input),
