@@ -60,7 +60,7 @@ export interface FunctionDeclaration {
   readonly behavior?: FunctionBehavior;
 }
 
-function upperTypes(value: unknown): unknown {
+export function upperTypes(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(upperTypes);
   if (value !== null && typeof value === "object") {
     return Object.fromEntries(
@@ -173,7 +173,8 @@ export type ServerEvent =
   | { type: "toolCall"; call: LiveVoiceToolCall }
   | { type: "toolCancel"; ids: ReadonlyArray<string> }
   | { type: "goAway" }
-  | { type: "resumption"; handle: string | null; resumable: boolean };
+  | { type: "resumption"; handle: string | null; resumable: boolean }
+  | { type: "error"; message: string };
 
 /** One frame can carry audio, a transcription and turnComplete together. */
 export function decode(frame: string): ReadonlyArray<ServerEvent> {

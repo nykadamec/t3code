@@ -28,6 +28,7 @@ import {
   threadFollowsConnection,
   threadRuntimeIsActive,
 } from "./models.ts";
+import { isSubagentShellActive } from "./threadSubagents.ts";
 import { hiddenThreadKeys, NO_HIDDEN_THREADS } from "./threadTagFilter.ts";
 import { type EnvironmentCatalogState, enabledEnvironmentIds } from "./connections.ts";
 import type { EnvironmentConnectionPhase } from "../connection/presentation.ts";
@@ -1185,6 +1186,34 @@ export function createEnvironmentThreadShellAtoms(input: {
     }).pipe(Atom.withLabel(`environment-subagent-children-by-parent:${environmentId}`));
   });
 
+  // Running subagent children across environments, for the sidebar's running-subagents section.
+  const runningSubagentShellsAtom = Atom.make((get): ReadonlyArray<EnvironmentThreadShell> => {
+    const next: EnvironmentThreadShell[] = [];
+    const remote = get(remoteWorkAtom);
+    for (const environmentId of enabledEnvironmentIds(get(input.catalogValueAtom))) {
+      const subagentRequests = get(pendingSubagentRequestsAtom(environmentId));
+      const connectionPhase = get(input.connectionPhaseAtom(environmentId));
+      const childrenByParent = get(subagentChildrenByParentAtomFamily(environmentId));
+      for (const children of childrenByParent.values()) {
+        for (const thread of children) {
+          const shell = scopedThread(
+            environmentId,
+            thread,
+            subagentRequests,
+            connectionPhase,
+            remote,
+          );
+          if (shell.archivedAt !== null || !isSubagentShellActive(shell.source)) continue;
+          next.push(shell);
+        }
+      }
+    }
+    return next;
+  }).pipe(
+    Atom.withEquality(arrayElementsEqual<EnvironmentThreadShell>),
+    Atom.withLabel("environment-running-subagent-shells"),
+  );
+
   // Descendant subagent shells under a thread (direct children and nested sub-subagents).
   const descendantSubagentsAtomFamily = Atom.family((key: string) => {
     const ref = parseThreadKey(key);
@@ -1232,6 +1261,7 @@ export function createEnvironmentThreadShellAtoms(input: {
     childThreadInputsAtom: (ref: ScopedThreadRef) => childThreadInputsAtomFamily(threadKey(ref)),
     descendantSubagentsAtom: (ref: ScopedThreadRef) =>
       descendantSubagentsAtomFamily(threadKey(ref)),
+    runningSubagentShellsAtom,
     sideChatsAtom: (ref: ScopedThreadRef) => sideChatsAtomFamily(threadKey(ref)),
   };
 }

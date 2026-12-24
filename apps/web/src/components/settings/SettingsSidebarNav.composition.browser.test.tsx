@@ -1,3 +1,4 @@
+import { useLocation } from "@tanstack/react-router";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { act, render } from "../../../test/render";
@@ -12,6 +13,11 @@ const settingsSearch = vi.hoisted((): { items: ReadonlyArray<SettingsSearchItem>
 
 function setup(items: ReadonlyArray<SettingsSearchItem> = [THEME_ITEM]) {
   settingsSearch.items = items;
+}
+
+function RoutedSettingsSidebar() {
+  const pathname = useLocation({ select: (location) => location.pathname });
+  return <SettingsSidebarNav pathname={pathname} />;
 }
 
 vi.mock("./useAvailableSettingsSearchItems", () => ({
@@ -166,4 +172,60 @@ it("navigates from a section label in the compact search overlay and closes on b
   await search.click();
   await userEvent.keyboard("{Escape}");
   expect(documentEscapes).toBe(1);
+});
+
+it("shows New badges in the settings sidebar and clears them after viewing", async () => {
+  setup();
+  const seenKey = "t3code:settings-feature-notices-seen";
+  localStorage.removeItem(seenKey);
+  const viewport = { width: window.innerWidth, height: window.innerHeight };
+  await using _viewport = {
+    [Symbol.asyncDispose]: () => page.viewport(viewport.width, viewport.height),
+  };
+  await page.viewport(1280, 800);
+  await using screen = await render(
+    <SidebarProvider defaultOpen>
+      <RoutedSettingsSidebar />
+    </SidebarProvider>,
+    { router: "/settings/plugins" },
+  );
+  const pluginsButton = page.getByRole("button", { name: "Plugins" });
+  const voiceButton = page.getByRole("button", { name: "Voice" });
+
+  await vi.waitFor(() =>
+    expect(JSON.parse(localStorage.getItem(seenKey) ?? "{}")).toMatchObject({
+      "plugins-folder-create": 1,
+    }),
+  );
+  await vi.waitFor(() =>
+    expect(pluginsButton.element().getAttribute("aria-description")).toBeNull(),
+  );
+  await expect.element(voiceButton).toHaveAccessibleDescription("New");
+
+  await voiceButton.click();
+  await vi.waitFor(() => expect(screen.router?.state.location.pathname).toBe("/settings/voice"));
+  await vi.waitFor(() =>
+    expect(JSON.parse(localStorage.getItem(seenKey) ?? "{}")).toMatchObject({
+      "voice-bots-live-voice": 1,
+    }),
+  );
+  await vi.waitFor(() =>
+    expect(voiceButton.element().getAttribute("aria-description")).toBeNull(),
+  );
+});
+
+it("shows Updated for a notice version newer than the one already seen", async () => {
+  setup();
+  const seenKey = "t3code:settings-feature-notices-seen";
+  localStorage.setItem(seenKey, JSON.stringify({ "plugins-folder-create": 0 }));
+  await using _screen = await render(
+    <SidebarProvider defaultOpen>
+      <SettingsSidebarNav pathname="/settings/general" />
+    </SidebarProvider>,
+    { router: "/settings/general" },
+  );
+  await expect
+    .element(page.getByRole("button", { name: "Plugins" }))
+    .toHaveAccessibleDescription("Updated");
+  localStorage.removeItem(seenKey);
 });

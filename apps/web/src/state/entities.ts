@@ -554,6 +554,11 @@ export function useThreadRelationshipShells(
 const EMPTY_SUBAGENT_SHELLS: ReadonlyArray<OrchestrationV2ThreadShell> = [];
 const EMPTY_SUBAGENT_SHELLS_ATOM = Atom.make(EMPTY_SUBAGENT_SHELLS);
 
+/** Running subagent child threads across enabled environments, for the sidebar overview. */
+export function useRunningSubagentShells(): ReadonlyArray<EnvironmentThreadShell> {
+  return useAtomValue(environmentThreadShells.runningSubagentShellsAtom);
+}
+
 export function useDescendantSubagentShells(
   ref: ScopedThreadRef | null,
 ): ReadonlyArray<OrchestrationV2ThreadShell> {

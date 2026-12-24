@@ -848,8 +848,22 @@ export const make = Effect.gen(function* () {
     });
     // Chromium asks this before handing a navigation to an OS protocol handler, and grants it
     // when nothing answers. External links are opened through ElectronShell only.
-    window.webContents.session.setPermissionRequestHandler((_contents, permission, callback) =>
-      callback(permission !== "openExternal"),
+    window.webContents.session.setPermissionRequestHandler(
+      (_contents, permission, callback, details) => {
+        if (permission === "openExternal") {
+          callback(false);
+          return;
+        }
+        if (permission === "media") {
+          const types = "mediaTypes" in details ? details.mediaTypes : undefined;
+          callback(types === undefined || types.includes("audio"));
+          return;
+        }
+        callback(true);
+      },
+    );
+    window.webContents.session.setPermissionCheckHandler(
+      (_contents, permission) => permission !== "openExternal",
     );
     // macOS's native checker follows the system languages; elsewhere Chromium keeps en-US.
     if (environment.platform !== "darwin") {

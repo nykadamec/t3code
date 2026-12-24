@@ -750,6 +750,22 @@ export const checkSystemPermission = DesktopIpc.makeIpcMethod({
   }),
 });
 
+export const askForMicrophoneAccess = DesktopIpc.makeIpcMethod({
+  channel: IpcChannels.ASK_FOR_MICROPHONE_ACCESS_CHANNEL,
+  payload: Schema.Void,
+  result: Schema.Boolean,
+  handler: Effect.fn("desktop.ipc.window.askForMicrophoneAccess")(function* () {
+    const environment = yield* DesktopEnvironment.DesktopEnvironment;
+    if (environment.platform !== "darwin") return true;
+    const status = Electron.systemPreferences.getMediaAccessStatus("microphone");
+    if (status === "granted") return true;
+    if (status === "denied" || status === "restricted") return false;
+    return yield* Effect.promise(() =>
+      Electron.systemPreferences.askForMediaAccess("microphone"),
+    ).pipe(Effect.catch(() => Effect.succeed(false)));
+  }),
+});
+
 export const restartAudioService = DesktopIpc.makeIpcMethod({
   channel: IpcChannels.RESTART_AUDIO_SERVICE_CHANNEL,
   payload: Schema.Void,

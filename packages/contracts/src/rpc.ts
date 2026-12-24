@@ -474,6 +474,8 @@ import {
   WorkflowRunsSubscribeInput,
 } from "./workflow.ts";
 import {
+  PluginCreateInput,
+  PluginCreateResult,
   PluginList,
   PluginSetEnabledInput,
   PluginSetPageVisibleInput,
@@ -719,6 +721,7 @@ export const WS_METHODS = {
   pluginsSetEnabled: "plugins.setEnabled",
   pluginsUpdateSettings: "plugins.updateSettings",
   pluginsSetPageVisible: "plugins.setPageVisible",
+  pluginsCreate: "plugins.create",
 
   scheduledTasksSubscribe: "scheduledTasks.subscribe",
   homeWidgetsSubscribe: "homeWidgets.subscribe",
@@ -2677,6 +2680,12 @@ const WsPluginsSetPageVisibleRpc = Rpc.make(WS_METHODS.pluginsSetPageVisible, {
   error: EnvironmentAuthorizationError,
 });
 
+const WsPluginsCreateRpc = Rpc.make(WS_METHODS.pluginsCreate, {
+  payload: PluginCreateInput,
+  success: PluginCreateResult,
+  error: EnvironmentAuthorizationError,
+});
+
 const WsScheduledTasksSubscribeRpc = Rpc.make(WS_METHODS.scheduledTasksSubscribe, {
   payload: ScheduledTaskListInput,
   success: ScheduledTaskListResult,
@@ -2894,6 +2903,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsPluginsSetEnabledRpc,
   WsPluginsUpdateSettingsRpc,
   WsPluginsSetPageVisibleRpc,
+  WsPluginsCreateRpc,
   WsScheduledTasksSubscribeRpc,
   WsHomeWidgetsSubscribeRpc,
   WsHomeWidgetsDeleteRpc,

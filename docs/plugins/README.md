@@ -1,6 +1,6 @@
 # T3 Code plugins
 
-Plugin je složka s `t3-plugin.json` v kořeni. T3 Code ji načte z T3 home (výchozí `~/.t3/plugins/<id>/`), zobrazí v **Settings → Plugins** a uživatel ji zapne. Nic se nespustí dřív, než ji uživatel povolí.
+Plugin je složka s `t3-plugin.json` v kořeni. T3 Code ji načte ze složky pluginů daného prostředí (výchozí je na macOS `~/Library/Application Support/T3 Code/plugins`, na Windows `%APPDATA%\T3 Code\plugins` a na Linuxu `~/.config/T3 Code/plugins`), zobrazí v **Settings → Plugins** a uživatel ji zapne. Aktivní složku lze v **Settings → Plugins** změnit nebo vrátit na výchozí; při prvním použití se obsah staré `~/.t3/plugins` bezpečně zkopíruje. Nic se nespustí dřív, než ji uživatel povolí.
 
 ## Co plugin může přidat
 
@@ -29,9 +29,9 @@ Capability je oprávnění, které host může odmítnout:
 
 ## První plugin
 
-1. Zkopíruj složku [`hello-world`](../../packages/t3-plugins/examples/hello-world) do `~/.t3/plugins/example.hello-world`.
-2. Otevři Settings → Plugins → **Reload plugins**.
-3. Zapni plugin; v command palette najdeš „Otevřít dokumentaci pluginů“.
+1. Otevři Settings → Plugins. V sekci **Plugins folder** je vidět aktivní složka a tlačítkem **Create plugin** můžeš nechat vytvořit starter s `t3-plugin.json`.
+2. Nebo zkopíruj složku [`hello-world`](../../packages/t3-plugins/examples/hello-world) do aktivní složky pluginů jako `example.hello-world`.
+3. Dej **Reload plugins** a plugin zapni; v command palette najdeš „Otevřít dokumentaci pluginů“.
 
 ## Víc informací
 

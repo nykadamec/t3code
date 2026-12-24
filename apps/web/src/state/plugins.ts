@@ -32,3 +32,8 @@ export const pluginsSetPageVisible = createEnvironmentRpcCommand(connectionAtomR
   label: "environment-data:plugins:set-page-visible",
   tag: WS_METHODS.pluginsSetPageVisible,
 });
+
+export const pluginsCreate = createEnvironmentRpcCommand(connectionAtomRuntime, {
+  label: "environment-data:plugins:create",
+  tag: WS_METHODS.pluginsCreate,
+});

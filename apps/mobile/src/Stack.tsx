@@ -119,6 +119,9 @@ import {
 } from "./features/settings/SettingsSourceControlDetailRouteScreens";
 import { SettingsEnvironmentsRouteScreen } from "./features/settings/SettingsEnvironmentsRouteScreen";
 import { SettingsFollowUpRouteScreen } from "./features/settings/SettingsFollowUpRouteScreen";
+import { SettingsLiveVoiceRouteScreen } from "./features/settings/SettingsLiveVoiceRouteScreen";
+import { BotChatRouteScreen } from "./features/live-voice/BotChatRouteScreen";
+import { SettingsVoiceBotsRouteScreen } from "./features/settings/SettingsVoiceBotsRouteScreen";
 import { SettingsLanguageRouteScreen } from "./features/settings/SettingsLanguageRouteScreen";
 import {
   SettingsEnvironmentMaintenanceRouteScreen,
@@ -206,6 +209,9 @@ const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
   SettingsProjectOverview: msg("Projects"),
   SettingsKeyboard: msg("Keyboard"),
   SettingsVoice: msg("Voice"),
+  SettingsVoiceBots: msg("AI bots"),
+  SettingsLiveVoice: msg("Live voice"),
+  BotChat: msg("Chat with bots"),
   SettingsVoiceAdvanced: msg("Advanced"),
   SettingsFollowUp: msg({ context: "noun, settings page title" })`Chat`,
   SettingsScheduledTasks: msg("Scheduled tasks"),
@@ -381,6 +387,21 @@ const SETTINGS_SCREENS = {
   SettingsVoice: createNativeStackScreen({
     screen: SettingsVoiceRouteScreen,
     linking: { path: "settings/voice", alias: ["settings/microphone"] },
+    options: settingsPage(),
+  }),
+  SettingsVoiceBots: createNativeStackScreen({
+    screen: SettingsVoiceBotsRouteScreen,
+    linking: "settings/voice-bots",
+    options: settingsPage(),
+  }),
+  SettingsLiveVoice: createNativeStackScreen({
+    screen: SettingsLiveVoiceRouteScreen,
+    linking: "settings/live-voice",
+    options: settingsPage(),
+  }),
+  BotChat: createNativeStackScreen({
+    screen: BotChatRouteScreen,
+    linking: "bot-chat",
     options: settingsPage(),
   }),
   SettingsVoiceAdvanced: createNativeStackScreen({

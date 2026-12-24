@@ -226,6 +226,11 @@ export function useNavigationThreadShells(): ReadonlyArray<EnvironmentThreadShel
   return useAtomValue(environmentThreadShells.navigationThreadShellsAtom);
 }
 
+/** Running subagent threads across environments, for the sidebar's running-subagents section. */
+export function useRunningSubagentShells(): ReadonlyArray<EnvironmentThreadShell> {
+  return useAtomValue(environmentThreadShells.runningSubagentShellsAtom);
+}
+
 export function useProject(ref: ScopedProjectRef | null): EnvironmentProject | null {
   return useAtomValue(ref === null ? EMPTY_PROJECT_ATOM : environmentProjects.projectAtom(ref));
 }

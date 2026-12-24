@@ -10,7 +10,7 @@ Ukazuje:
 
 ## Instalace
 
-Složku zkopíruj do `~/.t3/plugins/example.hello-world` a v Settings → Plugins dej **Reload plugins**. Plugin pak najdeš v seznamu; nastavení `greeting` se zobrazí na jeho stránce a command v command palette.
+Složku zkopíruj do aktivní složky pluginů (Settings → Plugins → **Plugins folder**) jako `example.hello-world` a dej **Reload plugins**. Plugin pak najdeš v seznamu; nastavení `greeting` se zobrazí na jeho stránce a command v command palette.
 
 ## Co se nestane
 

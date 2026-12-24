@@ -1,5 +1,9 @@
 /** Speaker safety: gate the mic while the model speaks unless talkOverSpeaker opts into platform AEC. */
-import type { ServerEvent } from "@t3tools/live-voice-google/client";
+/** The provider-neutral subset of server events that affects microphone gating. */
+export interface LiveVoiceGateEvent {
+  readonly type: string;
+  readonly pcm?: string;
+}
 
 export type LiveVoiceAudioPhase = "idle" | "listening" | "speaking" | "ending";
 
@@ -54,7 +58,7 @@ export class LiveVoiceAudioGate {
    * Server frames drive the phase. Audio chunks mean the model is speaking;
    * an interruption stops playback and reopens the mic for barge-in.
    */
-  observe(event: ServerEvent): void {
+  observe(event: LiveVoiceGateEvent): void {
     switch (event.type) {
       case "ready":
         if (this.#phase === "idle") this.#phase = "listening";

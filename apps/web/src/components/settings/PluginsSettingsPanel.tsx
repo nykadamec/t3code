@@ -7,16 +7,22 @@ import {
   pluginsSetPageVisible,
   pluginsUpdateSettings,
 } from "../../state/plugins";
+import {
+  isAtomCommandInterrupted,
+  squashAtomCommandFailure,
+  type AtomCommandResult,
+} from "@t3tools/client-runtime/state/runtime";
 import type { PluginExecution, PluginSummary } from "@t3tools/contracts";
 import type { PluginManifest } from "t3-plugins/manifest";
 import { parseManifest } from "t3-plugins/registry";
-import { useMessages, T, useGT } from "gt-react";
+import { useGT, useMessages, T, msg, type Msg } from "gt-react";
 import {
   BlocksIcon,
   BotIcon,
   ChevronLeftIcon,
   EllipsisIcon,
   FileTextIcon,
+  PlusIcon,
   PuzzleIcon,
   RefreshCwIcon,
   SearchIcon,
@@ -25,11 +31,15 @@ import {
 } from "lucide-react";
 import { useMemo, useState, type ComponentType } from "react";
 
+import { RenderErrorBoundary } from "../RenderErrorBoundary";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
 import { Switch } from "../ui/switch";
+import { CreatePluginDialog } from "./CreatePluginDialog";
+import { PluginFolderSettings } from "./PluginFolderSettings";
+import { pluginUiErrorMessage } from "./pluginsUi";
 import { SettingsPageContainer, SettingsRow } from "./settingsLayout";
 import { useSettingsScope } from "./SettingsScopeContext";
 
@@ -41,11 +51,11 @@ interface PluginView {
   readonly issue: string | null;
 }
 
-const FILTERS: ReadonlyArray<{ readonly id: Filter; readonly label: string }> = [
-  { id: "all", label: "All" },
-  { id: "installed", label: "Installed" },
-  { id: "needs-review", label: "Needs review" },
-  { id: "invalid", label: "Invalid" },
+const FILTERS: ReadonlyArray<{ readonly id: Filter; readonly label: string | Msg }> = [
+  { id: "all", label: msg("All") },
+  { id: "installed", label: msg("Installed") },
+  { id: "needs-review", label: msg("Needs review") },
+  { id: "invalid", label: msg("Invalid") },
 ];
 
 const EXECUTION_ICONS: Readonly<Record<PluginExecution, ComponentType<{ className?: string }>>> = {
@@ -77,15 +87,15 @@ function artClass(id: string): string {
 function StatusBadge({ view }: { readonly view: PluginView }) {
   const gt = useGT();
   if (view.summary.status === "invalid") {
-    return <Badge variant="destructive">{gt("Invalid")}</Badge>;
+    return <Badge variant="destructive">{gt`Invalid`}</Badge>;
   }
   if (view.summary.status === "needs-consent") {
-    return <Badge variant="secondary">{gt("Needs review")}</Badge>;
+    return <Badge variant="secondary">{gt`Needs review`}</Badge>;
   }
   if (view.summary.enabled) {
-    return <Badge>{gt("Installed")}</Badge>;
+    return <Badge>{gt`Installed`}</Badge>;
   }
-  return <Badge variant="outline">{gt("Disabled")}</Badge>;
+  return <Badge variant="outline">{gt`Disabled`}</Badge>;
 }
 
 function PluginCard({
@@ -113,7 +123,7 @@ function PluginCard({
         type="button"
         onClick={onOpen}
         className={`group flex aspect-[16/10] w-full items-center justify-center bg-linear-to-br ${artClass(view.summary.id)}`}
-        aria-label={gt("Open {name} details", { name: manifest?.name ?? view.summary.id })}
+        aria-label={gt`Open ${{ name: manifest?.name ?? view.summary.id }} details`}
       >
         <Icon className="size-10 transition-transform group-hover:scale-110" aria-hidden="true" />
       </button>
@@ -151,7 +161,7 @@ function PluginCard({
               checked={view.summary.enabled}
               disabled={busy || view.summary.status === "invalid"}
               onCheckedChange={onToggle}
-              aria-label={gt("Enable {name}", { name: manifest?.name ?? view.summary.id })}
+              aria-label={gt`Enable ${{ name: manifest?.name ?? view.summary.id }}`}
             />
           </div>
         </div>
@@ -170,9 +180,7 @@ function PluginArtNotice() {
           <T>Plugins are installed from a local folder</T>
         </p>
         <p className="text-xs text-muted-foreground">
-          {gt(
-            "Copy a plugin into the plugins folder of your T3 home, then reload the list. Nothing runs until you enable it.",
-          )}
+          {gt`Copy a plugin into the active plugins folder or create a starter plugin here, then reload the list. Nothing runs until you enable it.`}
         </p>
       </div>
     </div>
@@ -305,7 +313,7 @@ function PluginDetail({
           </p>
         </div>
         <Button onClick={onToggle} disabled={busy || view.summary.status === "invalid"}>
-          {view.summary.enabled ? gt("Disable") : gt("Enable")}
+          {view.summary.enabled ? gt`Disable` : gt`Enable`}
         </Button>
       </div>
 
@@ -331,10 +339,10 @@ function PluginDetail({
             {manifest.capabilities.map((capability) => (
               <li key={capability}>
                 {capability === "settings:own"
-                  ? gt("Read and write its own settings")
+                  ? gt`Read and write its own settings`
                   : capability === "network"
-                    ? gt("Network access (full-access plugins only)")
-                    : gt("Run the shell command declared in its manifest")}
+                    ? gt`Network access (full-access plugins only)`
+                    : gt`Run the shell command declared in its manifest`}
               </li>
             ))}
           </ul>
@@ -364,12 +372,12 @@ function PluginDetail({
               <SettingsRow
                 key={page.id}
                 title={page.title}
-                description={gt("Show this page in the settings sidebar.")}
+                description={gt`Show this page in the settings sidebar.`}
                 control={
                   <Switch
                     checked={!hiddenPages.includes(page.id)}
                     onCheckedChange={(checked) => onPageVisible(page.id, Boolean(checked))}
-                    aria-label={gt("Show {title} in the sidebar", { title: page.title })}
+                    aria-label={gt`Show ${{ title: page.title }} in the sidebar`}
                   />
                 }
               />
@@ -386,7 +394,7 @@ function PluginDetail({
           <div className="divide-y divide-border/60 rounded-lg border border-border/70">
             {manifest.contributes.panels.map((panel) => (
               <SettingsRow key={panel.id} title={panel.title} description={panel.description}>
-                {gt("Open from Open a surface. No keyboard shortcut.")}
+                {gt`Open from Open a surface. No keyboard shortcut.`}
               </SettingsRow>
             ))}
           </div>
@@ -411,7 +419,7 @@ function PluginDetail({
   );
 }
 
-export function PluginsSettingsPanel() {
+function PluginsSettingsPanelContent() {
   const gt = useGT();
   const m = useMessages();
   const { environment } = useSettingsScope();
@@ -428,6 +436,9 @@ export function PluginsSettingsPanel() {
   const [filter, setFilter] = useState<Filter>("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [creatingPlugin, setCreatingPlugin] = useState(false);
+  const folder = query.data?.folder ?? null;
 
   const views = useMemo<ReadonlyArray<PluginView>>(
     () =>
@@ -454,11 +465,37 @@ export function PluginsSettingsPanel() {
 
   const selected = views.find((view) => view.summary.id === selectedId) ?? null;
 
-  const mutate = async (id: string, run: () => Promise<unknown>) => {
+  const mutate = async (
+    id: string,
+    run: () => Promise<AtomCommandResult<unknown, unknown>>,
+  ) => {
     setBusyId(id);
-    await run();
-    setBusyId(null);
-    query.refresh();
+    setActionError(null);
+    try {
+      const result = await run();
+      if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
+        setActionError(
+          pluginUiErrorMessage(
+            squashAtomCommandFailure(result),
+            m,
+            gt`Could not update plugins.`,
+          ),
+        );
+      }
+    } finally {
+      setBusyId(null);
+      query.refresh();
+    }
+  };
+
+  const copyFolderPath = async () => {
+    if (folder === null) return;
+    try {
+      await navigator.clipboard.writeText(folder.path);
+      setActionError(null);
+    } catch {
+      setActionError(gt`Could not copy the plugins folder path.`);
+    }
   };
 
   const toggle = (view: PluginView) =>
@@ -493,22 +530,29 @@ export function PluginsSettingsPanel() {
               </p>
             </div>
             <div className="flex items-center gap-1.5">
+              {folder !== null ? (
+                <Button size="sm" onClick={() => setCreatingPlugin(true)} disabled={busyId !== null}>
+                  <PlusIcon className="size-4" />
+                  <T>Create plugin</T>
+                </Button>
+              ) : null}
               <Menu>
                 <MenuTrigger
                   render={
-                    <Button variant="outline" size="icon-sm" aria-label={gt("Plugin actions")}>
+                    <Button variant="outline" size="icon-sm" aria-label={gt`Plugin actions`}>
                       <EllipsisIcon className="size-4" />
                     </Button>
                   }
                 />
                 <MenuPopup align="end" className="w-64">
                   <MenuItem
+                    disabled={busyId !== null}
                     onClick={() => void mutate("", () => reload({ environmentId, input: {} }))}
                   >
                     <RefreshCwIcon className="size-4" />
                     <T>Reload plugins</T>
                   </MenuItem>
-                  <MenuItem onClick={() => void navigator.clipboard?.writeText("~/.t3/plugins")}>
+                  <MenuItem disabled={folder === null} onClick={() => void copyFolderPath()}>
                     <FileTextIcon className="size-4" />
                     <T>Copy plugins folder path</T>
                   </MenuItem>
@@ -516,6 +560,15 @@ export function PluginsSettingsPanel() {
               </Menu>
             </div>
           </div>
+
+          {folder !== null ? (
+            <PluginFolderSettings
+              key={`${environmentId}:${folder.configuredPath}`}
+              environmentId={environmentId}
+              folder={folder}
+              onChanged={() => query.refresh()}
+            />
+          ) : null}
 
           <PluginArtNotice />
 
@@ -525,8 +578,8 @@ export function PluginsSettingsPanel() {
               <Input
                 value={search}
                 onChange={(event) => setSearch(event.currentTarget.value)}
-                placeholder={gt("Search plugins")}
-                aria-label={gt("Search plugins")}
+                placeholder={gt`Search plugins`}
+                aria-label={gt`Search plugins`}
                 className="ps-8"
               />
             </div>
@@ -538,13 +591,32 @@ export function PluginsSettingsPanel() {
                   variant={filter === entry.id ? "secondary" : "ghost"}
                   onClick={() => setFilter(entry.id)}
                 >
-                  {gt(entry.label)}
+                  {m(entry.label)}
                 </Button>
               ))}
             </div>
           </div>
 
-          {query.error !== null ? <p className="text-sm text-destructive">{query.error}</p> : null}
+          {query.error !== null ? (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center gap-2 rounded-lg border border-destructive/35 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+            >
+              <span className="min-w-0 flex-1">{query.error}</span>
+              <Button size="xs" variant="outline" onClick={() => query.refresh()}>
+                <RefreshCwIcon className="size-3.5" />
+                <T>Retry</T>
+              </Button>
+            </div>
+          ) : null}
+          {actionError ? (
+            <p
+              role="alert"
+              className="rounded-lg border border-destructive/35 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+            >
+              {actionError}
+            </p>
+          ) : null}
 
           {visible.length === 0 ? (
             <div className="rounded-xl border border-dashed border-border/70 px-4 py-10 text-center text-sm text-muted-foreground">
@@ -593,6 +665,55 @@ export function PluginsSettingsPanel() {
           }
         />
       )}
+      {creatingPlugin && folder !== null ? (
+        <CreatePluginDialog
+          environmentId={environmentId}
+          folderPath={folder.path}
+          onClose={() => setCreatingPlugin(false)}
+          onCreated={(pluginId) => {
+            setCreatingPlugin(false);
+            setActionError(null);
+            setSelectedId(pluginId);
+            query.refresh();
+          }}
+        />
+      ) : null}
     </SettingsPageContainer>
+  );
+}
+
+export function PluginsSettingsPanel() {
+  const gt = useGT();
+  const { environment } = useSettingsScope();
+  const [retryKey, setRetryKey] = useState(0);
+  return (
+    <RenderErrorBoundary
+      resetKeys={[retryKey, environment?.environmentId]}
+      fallback={
+        <SettingsPageContainer>
+          <div
+            role="alert"
+            className="flex flex-col items-start gap-3 rounded-xl border border-destructive/35 bg-destructive/5 p-4"
+          >
+            <div>
+              <h2 className="text-base font-semibold">
+                <T>Plugins settings failed to render</T>
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                <T>
+                  Your plugins and their files are safe. Reload this panel to try again.
+                </T>
+              </p>
+            </div>
+            <Button size="sm" onClick={() => setRetryKey((value) => value + 1)}>
+              <RefreshCwIcon className="size-4" />
+              {gt`Try again`}
+            </Button>
+          </div>
+        </SettingsPageContainer>
+      }
+    >
+      <PluginsSettingsPanelContent />
+    </RenderErrorBoundary>
   );
 }

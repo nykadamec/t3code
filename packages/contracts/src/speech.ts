@@ -450,13 +450,16 @@ export type SpeechStreamEvent = typeof SpeechStreamEvent.Type;
 // separate from dictation above: the browser never sees the provider API key.
 // ---------------------------------------------------------------------------
 
-export const LiveVoiceProvider = Schema.Literals(["google"]);
+export const LiveVoiceProvider = Schema.Literals(["google", "openai"]);
 export type LiveVoiceProvider = typeof LiveVoiceProvider.Type;
+export const LIVE_VOICE_PROVIDERS: ReadonlyArray<LiveVoiceProvider> = ["google", "openai"];
 export const LIVE_VOICE_LABELS = {
   google: "Google Gemini Live",
+  openai: "OpenAI Realtime",
 } as const;
 export const LIVE_VOICE_PROVIDER_NAMES = {
   google: "Google",
+  openai: "OpenAI",
 } as const;
 
 /** Google serves ephemeral Live tokens on v1alpha and is rolling them out to v1beta. */
@@ -464,6 +467,11 @@ export const LiveVoiceApiVersion = Schema.Literals(["v1alpha", "v1beta", "v1"]);
 export type LiveVoiceApiVersion = typeof LiveVoiceApiVersion.Type;
 export const DEFAULT_LIVE_VOICE_MODEL = "gemini-3.8-live";
 export const DEFAULT_LIVE_VOICE_API_VERSION: LiveVoiceApiVersion = "v1alpha";
+export const DEFAULT_OPENAI_LIVE_VOICE_MODEL = "gpt-realtime-2.1";
+export const DEFAULT_OPENAI_LIVE_VOICE_VOICE = "marin";
+/** Plain-text chat models behind the same provider credentials as Live voice. */
+export const DEFAULT_BOT_CHAT_GOOGLE_MODEL = "gemini-2.5-flash";
+export const DEFAULT_BOT_CHAT_OPENAI_MODEL = "gpt-4.1-mini";
 
 export const LiveVoiceModel = TrimmedNonEmptyString.check(
   Schema.isMaxLength(160),
@@ -471,18 +479,23 @@ export const LiveVoiceModel = TrimmedNonEmptyString.check(
 );
 export type LiveVoiceModel = typeof LiveVoiceModel.Type;
 
-export const LiveVoiceKeys = Schema.Struct({ google: Schema.Boolean });
+export const LiveVoiceKeys = Schema.Struct({
+  google: Schema.Boolean,
+  openai: Schema.Boolean,
+});
 export type LiveVoiceKeys = typeof LiveVoiceKeys.Type;
 
-/** A single-use credential the server mints for one Google WebSocket connection. */
+/** A single-use credential the server mints for one provider WebSocket connection. */
 export const LiveVoiceToken = Schema.Struct({
-  token: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(4096)),
+  provider: Schema.optionalKey(LiveVoiceProvider),
+  token: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(8192)),
   websocketUrl: Schema.String.check(Schema.isPattern(/^wss:\/\//)),
   model: LiveVoiceModel,
-  apiVersion: LiveVoiceApiVersion,
+  apiVersion: Schema.optionalKey(LiveVoiceApiVersion),
   expiresAt: Schema.optionalKey(Schema.String),
   newSessionExpiresAt: Schema.optionalKey(Schema.String),
   voice: Schema.optionalKey(Schema.String),
+  protocols: Schema.optionalKey(Schema.Array(Schema.String)),
 });
 export type LiveVoiceToken = typeof LiveVoiceToken.Type;
 
@@ -491,7 +504,7 @@ export const LiveVoiceAvailability = Schema.Union([
     available: Schema.Literal(true),
     provider: LiveVoiceProvider,
     model: LiveVoiceModel,
-    apiVersion: LiveVoiceApiVersion,
+    apiVersion: Schema.optionalKey(LiveVoiceApiVersion),
   }),
   Schema.Struct({
     available: Schema.Literal(false),
@@ -555,5 +568,81 @@ export const LiveVoiceDestination = Schema.Union([
     kind: Schema.Literal("google"),
     environmentId: EnvironmentId,
   }),
+  Schema.Struct({
+    kind: Schema.Literal("openai"),
+    environmentId: EnvironmentId,
+  }),
 ]);
 export type LiveVoiceDestination = typeof LiveVoiceDestination.Type;
+
+/** A stored voice persona ("AI bot") the user can call or put on the call bar. */
+export const VoiceBot = Schema.Struct({
+  id: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(120)),
+  name: TrimmedNonEmptyString.check(Schema.isMaxLength(80)),
+  description: Schema.String.check(Schema.isMaxLength(500)).pipe(
+    Schema.withDecodingDefault(Effect.succeed("")),
+  ),
+  instructions: Schema.String.check(Schema.isMaxLength(20_000)).pipe(
+    Schema.withDecodingDefault(Effect.succeed("")),
+  ),
+  provider: LiveVoiceProvider.pipe(Schema.withDecodingDefault(Effect.succeed("google" as const))),
+  voice: Schema.String.check(Schema.isMaxLength(120)).pipe(
+    Schema.withDecodingDefault(Effect.succeed("")),
+  ),
+  greeting: Schema.String.check(Schema.isMaxLength(500)).pipe(
+    Schema.withDecodingDefault(Effect.succeed("")),
+  ),
+  color: Schema.String.check(Schema.isMaxLength(32)).pipe(
+    Schema.withDecodingDefault(Effect.succeed("blue")),
+  ),
+  /** Optional per-bot instruction toggle: ask before sending work to T3. */
+  askFirst: Schema.optionalKey(Schema.Boolean),
+  createdAt: Schema.optionalKey(Schema.String),
+  updatedAt: Schema.optionalKey(Schema.String),
+});
+export type VoiceBot = typeof VoiceBot.Type;
+
+
+/** A tool call requested by a bot in a text chat, executed by the client that owns the thread. */
+export const BotChatToolCall = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+  args: Schema.Record(Schema.String, Schema.String),
+});
+export type BotChatToolCall = typeof BotChatToolCall.Type;
+
+/**
+ * Provider-neutral transcript entry. A turn asked by the user is sent again with
+ * the assistant tool calls and their results so the provider can continue.
+ */
+export const BotChatMessage = Schema.Union([
+  Schema.Struct({
+    role: Schema.Literal("user"),
+    text: Schema.String,
+  }),
+  Schema.Struct({
+    role: Schema.Literal("assistant"),
+    text: Schema.String,
+    toolCalls: Schema.optionalKey(Schema.Array(BotChatToolCall)),
+  }),
+  Schema.Struct({
+    role: Schema.Literal("tool"),
+    callId: Schema.String,
+    name: Schema.String,
+    result: Schema.Record(Schema.String, Schema.String),
+  }),
+]);
+export type BotChatMessage = typeof BotChatMessage.Type;
+
+export const BotChatRequest = Schema.Struct({
+  bot: VoiceBot,
+  messages: Schema.Array(BotChatMessage),
+  threadTitle: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(200))),
+});
+export type BotChatRequest = typeof BotChatRequest.Type;
+
+export const BotChatResponse = Schema.Struct({
+  text: Schema.String,
+  toolCalls: Schema.Array(BotChatToolCall),
+});
+export type BotChatResponse = typeof BotChatResponse.Type;

@@ -22,6 +22,7 @@ import {
   IssueInvolvement,
   IssueListSort,
   IssueListState,
+  LiveVoiceDestination,
   ProjectId,
   type ProviderInstanceId,
   PullRequestMergeMethod,
@@ -183,6 +184,24 @@ export interface Preferences {
   readonly microphones?: ReadonlyArray<MicrophoneEntry>;
   readonly dictationEnabled?: boolean;
   readonly rawAudioEnabled?: boolean;
+  /** Realtime live voice: which provider and environment the call connects to. Unset is off. */
+  readonly liveVoiceDestination?: LiveVoiceDestination;
+  /** The Google voice a live call speaks with; empty uses the provider default. */
+  readonly liveVoiceVoice?: string;
+  /** The OpenAI voice a live call speaks with; empty uses the provider default. */
+  readonly liveVoiceOpenAiVoice?: string;
+  /** Selected stored AI bot, per client. Empty means no bot. */
+  readonly liveVoiceBotId?: string;
+  /** Google web lookups during live calls. */
+  readonly liveVoiceSearchMode?: "automatic" | "google" | "off";
+  /** Whether the assistant asks before sending requests to T3. */
+  readonly liveVoiceAskFirst?: boolean;
+  /** Opening line for a live call; empty lets the model greet in its own words. */
+  readonly liveVoiceGreeting?: string;
+  /** Experimental: keep the mic open while the model speaks on the speaker. */
+  readonly liveVoiceTalkOverSpeaker?: boolean;
+  /** Experimental: show a preview stream of the environment during a live call. */
+  readonly botVisionEnabled?: boolean;
   readonly projectGroupingEnabled?: boolean;
   readonly projectGroupingMode?: SidebarProjectGroupingMode;
   readonly toolCallVisibility?: ToolCallVisibility;
@@ -261,6 +280,7 @@ export class MobilePreferencesStore extends Context.Service<
 const isReadAloudSettings = Schema.is(ReadAloudSettings);
 const isToolCallVisibility = Schema.is(ToolCallVisibility);
 const isPullRequestMergeMethod = Schema.is(PullRequestMergeMethod);
+const isLiveVoiceDestination = Schema.is(LiveVoiceDestination);
 
 function sanitizePreferences(parsed: Preferences): Preferences {
   const preferences: {
@@ -304,6 +324,15 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     microphones?: ReadonlyArray<MicrophoneEntry>;
     dictationEnabled?: boolean;
     rawAudioEnabled?: boolean;
+    liveVoiceDestination?: LiveVoiceDestination;
+    liveVoiceVoice?: string;
+    liveVoiceOpenAiVoice?: string;
+    liveVoiceBotId?: string;
+    liveVoiceSearchMode?: "automatic" | "google" | "off";
+    liveVoiceAskFirst?: boolean;
+    liveVoiceGreeting?: string;
+    liveVoiceTalkOverSpeaker?: boolean;
+    botVisionEnabled?: boolean;
     projectGroupingEnabled?: boolean;
     projectGroupingMode?: SidebarProjectGroupingMode;
     toolCallVisibility?: ToolCallVisibility;
@@ -478,6 +507,37 @@ function sanitizePreferences(parsed: Preferences): Preferences {
   }
   if (typeof parsed.rawAudioEnabled === "boolean") {
     preferences.rawAudioEnabled = parsed.rawAudioEnabled;
+  }
+  if (isLiveVoiceDestination(parsed.liveVoiceDestination)) {
+    preferences.liveVoiceDestination = parsed.liveVoiceDestination;
+  }
+  if (typeof parsed.liveVoiceVoice === "string") {
+    preferences.liveVoiceVoice = parsed.liveVoiceVoice;
+  }
+  if (typeof parsed.liveVoiceOpenAiVoice === "string") {
+    preferences.liveVoiceOpenAiVoice = parsed.liveVoiceOpenAiVoice;
+  }
+  if (typeof parsed.liveVoiceBotId === "string") {
+    preferences.liveVoiceBotId = parsed.liveVoiceBotId;
+  }
+  if (
+    parsed.liveVoiceSearchMode === "automatic" ||
+    parsed.liveVoiceSearchMode === "google" ||
+    parsed.liveVoiceSearchMode === "off"
+  ) {
+    preferences.liveVoiceSearchMode = parsed.liveVoiceSearchMode;
+  }
+  if (typeof parsed.liveVoiceAskFirst === "boolean") {
+    preferences.liveVoiceAskFirst = parsed.liveVoiceAskFirst;
+  }
+  if (typeof parsed.liveVoiceGreeting === "string") {
+    preferences.liveVoiceGreeting = parsed.liveVoiceGreeting;
+  }
+  if (typeof parsed.liveVoiceTalkOverSpeaker === "boolean") {
+    preferences.liveVoiceTalkOverSpeaker = parsed.liveVoiceTalkOverSpeaker;
+  }
+  if (typeof parsed.botVisionEnabled === "boolean") {
+    preferences.botVisionEnabled = parsed.botVisionEnabled;
   }
   if (Array.isArray(parsed.microphones)) {
     preferences.microphones = parsed.microphones.flatMap((entry): MicrophoneEntry[] => {

@@ -68,6 +68,7 @@ import {
   LiveVoiceApiVersion,
   LiveVoiceDestination,
   LiveVoiceModel,
+  VoiceBot,
   SpeechAcceleration,
   SpeechCorrectionCue,
   SpeechCustomWords,
@@ -649,6 +650,9 @@ export const ClientSettingsSchema = Schema.Struct({
     Schema.withDecodingDefault(Effect.succeed({ kind: "off" as const })),
   ),
   liveVoiceVoice: Schema.String.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
+  liveVoiceOpenAiVoice: Schema.String.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
+  /** Selected stored bot, per client. Empty means "no bot / plain assistant". */
+  liveVoiceBotId: Schema.String.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
   liveVoiceSearchMode: Schema.Literals(["automatic", "google", "off"]).pipe(
     Schema.withDecodingDefault(Effect.succeed("automatic" as const)),
   ),
@@ -660,6 +664,8 @@ export const ClientSettingsSchema = Schema.Struct({
   liveVoiceGreeting: Schema.String.check(Schema.isMaxLength(200)).pipe(
     Schema.withDecodingDefault(Effect.succeed("")),
   ),
+  /** Experimental: show a preview stream of the environment during a live call. */
+  botVisionEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   // A locale code or "system". Open string so new locales and downgrades need no migration.
   language: Schema.String.pipe(Schema.withDecodingDefault(Effect.succeed("en"))),
   snapShotEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
@@ -1495,6 +1501,7 @@ export function codexMcpToolApprovalKey(approval: CodexMcpToolApproval): string 
 
 export const LiveVoiceCredentials = Schema.Struct({
   google: CloudSpeechCredential,
+  openai: CloudSpeechCredential,
 });
 
 export const ServerSettings = Schema.Struct({
@@ -1509,6 +1516,8 @@ export const ServerSettings = Schema.Struct({
   ),
 
   worktreesDirectory: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
+  /** Empty uses the OS app-data plugins folder; set an absolute path to override it. */
+  pluginsDirectory: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
   /** macOS only, Labs beta: clone new worktrees from a cached checkout instead of writing every file. */
   fastWorktreeCheckout: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   /** Server-maintained history keeps old worktrees eligible for cleanup and review diffs. */
@@ -1542,7 +1551,7 @@ export const ServerSettings = Schema.Struct({
     ),
   ),
   liveVoiceCredentials: LiveVoiceCredentials.pipe(
-    Schema.withDecodingDefault(Effect.succeed({ google: "" })),
+    Schema.withDecodingDefault(Effect.succeed({ google: "", openai: "" })),
   ),
   /** Null follows the server config default (CLI flag or T3CODE_LIVE_VOICE_MODEL). */
   liveVoiceModel: Schema.NullOr(LiveVoiceModel).pipe(
@@ -1552,6 +1561,13 @@ export const ServerSettings = Schema.Struct({
   liveVoiceApiVersion: Schema.NullOr(LiveVoiceApiVersion).pipe(
     Schema.withDecodingDefault(Effect.succeed(null)),
   ),
+  /** Null uses DEFAULT_OPENAI_LIVE_VOICE_MODEL. */
+  liveVoiceOpenAiModel: Schema.NullOr(LiveVoiceModel).pipe(
+    Schema.withDecodingDefault(Effect.succeed(null)),
+  ),
+  /** Shared "AI bot" personas. */
+  voiceBots: Schema.Array(VoiceBot).pipe(Schema.withDecodingDefault(Effect.succeed([]))),
+  activeVoiceBotId: Schema.String.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
   speechModelId: Schema.String.pipe(
     Schema.withDecodingDefault(Effect.succeed("handy-computer/parakeet-unified-en-0.6b-gguf")),
   ),
@@ -2300,6 +2316,7 @@ export const ServerSettingsPatch = Schema.Struct({
     }),
   ),
   worktreesDirectory: Schema.optionalKey(TrimmedString),
+  pluginsDirectory: Schema.optionalKey(TrimmedString),
   fastWorktreeCheckout: Schema.optionalKey(Schema.Boolean),
   responseStreamingMode: Schema.optionalKey(ResponseStreamingMode),
   agentFeedback: Schema.optionalKey(Schema.Struct({ mode: AgentFeedbackMode })),
@@ -2319,10 +2336,16 @@ export const ServerSettingsPatch = Schema.Struct({
     }),
   ),
   liveVoiceCredentials: Schema.optionalKey(
-    Schema.Struct({ google: Schema.optionalKey(SettingsSecretValue) }),
+    Schema.Struct({
+      google: Schema.optionalKey(SettingsSecretValue),
+      openai: Schema.optionalKey(SettingsSecretValue),
+    }),
   ),
   liveVoiceModel: Schema.optionalKey(Schema.NullOr(LiveVoiceModel)),
   liveVoiceApiVersion: Schema.optionalKey(Schema.NullOr(LiveVoiceApiVersion)),
+  liveVoiceOpenAiModel: Schema.optionalKey(Schema.NullOr(LiveVoiceModel)),
+  voiceBots: Schema.optionalKey(Schema.Array(VoiceBot)),
+  activeVoiceBotId: Schema.optionalKey(Schema.String),
   speechModelId: Schema.optionalKey(Schema.String),
   speechAcceleration: Schema.optionalKey(SpeechAcceleration),
   speechModelUnloadTimeout: Schema.optionalKey(SpeechModelUnloadTimeout),

@@ -307,6 +307,7 @@ import {
   SidebarSectionHeader,
   SidebarSectionPlaceholder,
 } from "./sidebar/SidebarListMarkers";
+import { SidebarRunningSubagents } from "./sidebar/SidebarRunningSubagents";
 
 declare module "@tanstack/react-router" {
   interface HistoryState {
@@ -3715,6 +3716,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         }
       >
         <SidebarGroup className="flex-1" role="presentation">
+          {!isSearchingThreads ? (
+            <SidebarRunningSubagents
+              projectGroups={projectGroups}
+              onOpenThread={(thread) => {
+                void navigateToThread({ environmentId: thread.environmentId, threadId: thread.id });
+              }}
+            />
+          ) : null}
           {isSearchingThreads ? (
             threadSearchResults.length > 0 ? (
               <DndContext

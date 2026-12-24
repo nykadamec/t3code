@@ -1,6 +1,6 @@
 # Bezpečnostní model pluginů
 
-Plugin je kód, který si uživatel sám nainstaloval do `~/.t3/plugins`. Model je postavený na Orca profilu: co nejméně oprávnění, nic se nespustí bez zapnutí.
+Plugin je kód, který si uživatel sám nainstaloval do aktivní složky pluginů (výchozí např. `~/Library/Application Support/T3 Code/plugins` na macOS). Model je postavený na Orca profilu: co nejméně oprávnění, nic se nespustí bez zapnutí.
 
 ## Profily a oprávnění
 

@@ -7,10 +7,9 @@ import type {
   RuntimeMode,
   ThreadId,
 } from "@t3tools/contracts";
-import { msg } from "gt-react";
+import { getMessages, msg } from "gt-react";
 import { useEffect } from "react";
 
-import { m } from "../i18n/messages";
 import { newMessageId } from "~/lib/utils";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { environmentThreadDetails } from "../state/threads";
@@ -45,7 +44,7 @@ export function useLiveVoiceTools(input: {
   const { environmentId, threadId, runtimeMode, interactionMode, connection, startTurn } = input;
 
   // Keeps the external tool registry in sync with the thread while this view is mounted.
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers handlers in the non-React tool registry for async Gemini callbacks
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers handlers in the non-React tool registry for async callbacks
   useEffect(() => {
     if (!threadId || !connection) return;
     const ref = scopeThreadRef(environmentId, threadId);
@@ -60,9 +59,9 @@ export function useLiveVoiceTools(input: {
           dispatchMode: "queue",
         },
       });
-      return result._tag === "Success"
-        ? { status: "queued" }
-        : { status: "error", error: m(msg("T3 could not queue the request.")) };
+      if (result._tag === "Success") return { status: "queued" };
+      const m = await getMessages();
+      return { status: "error", error: m(msg("T3 could not queue the request.")) };
     };
 
     const attached = {
@@ -75,6 +74,7 @@ export function useLiveVoiceTools(input: {
         )?.projection;
         const reply = projection?.messages.findLast((message) => message.role === "assistant");
         if (reply) return { status: "ok", text: String(reply.text ?? "") };
+        const m = await getMessages();
         return { status: "error", error: m(msg("There is no reply in this chat yet.")) };
       },
     };
@@ -83,10 +83,10 @@ export function useLiveVoiceTools(input: {
     }
     return () => {
       for (const name of Object.keys(attached)) {
-        liveVoiceSession.registerTool(name, async () => ({
-          status: "error",
-          error: m(msg("The call is no longer attached to this chat.")),
-        }));
+        liveVoiceSession.registerTool(name, async () => {
+          const m = await getMessages();
+          return { status: "error", error: m(msg("The call is no longer attached to this chat.")) };
+        });
       }
     };
   }, [environmentId, threadId, runtimeMode, interactionMode, connection, startTurn]);

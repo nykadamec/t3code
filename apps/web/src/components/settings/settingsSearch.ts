@@ -734,6 +734,20 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("echo cancellation barge in speaker live voice")],
   },
   {
+    id: "voice-bots",
+    title: msg("AI bots"),
+    to: "/settings/voice",
+    searchTerms: [
+      msg("voice personas characters bot name instructions greeting provider openai gemini realtime"),
+    ],
+  },
+  {
+    id: "live-voice-bot-vision",
+    title: msg("Show environment image during call (experimental)"),
+    to: "/settings/voice",
+    searchTerms: [msg("bot vision preview picture in picture pip mini player live voice experimental")],
+  },
+  {
     id: "voice-microphone",
     title: msg("Microphone"),
     to: "/settings/voice",

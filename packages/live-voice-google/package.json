@@ -23,7 +23,7 @@
   "dependencies": {
     "@t3tools/contracts": "workspace:*",
     "effect": "catalog:",
-    "gt-i18n": "1.0.40"
+    "gt-i18n": "12.0.0-samsara.21"
   },
   "devDependencies": {
     "@effect/vitest": "catalog:",

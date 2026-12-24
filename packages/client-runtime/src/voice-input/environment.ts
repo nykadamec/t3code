@@ -16,6 +16,7 @@ import {
   SpeechSynthesisError,
 } from "@t3tools/contracts";
 import type {
+  BotChatRequest,
   CloudSpeechModelId,
   CloudSpeechProvider,
   EnvironmentSpeechModelDownload,
@@ -207,13 +208,16 @@ export const getLiveVoiceKeys = (prepared: PreparedConnection) =>
     run: ({ client, headers }) => client.liveVoiceKeys({ headers }),
   });
 
-export const getLiveVoiceStatus = (prepared: PreparedConnection) =>
+export const getLiveVoiceStatus = (
+  prepared: PreparedConnection,
+  provider: LiveVoiceProvider = "google",
+) =>
   request({
     group: "voice",
     prepared,
     method: "GET",
-    path: (urls) => urls.liveVoiceStatus(),
-    run: ({ client, headers }) => client.liveVoiceStatus({ headers }),
+    path: (urls) => urls.liveVoiceStatus({ query: { provider } }),
+    run: ({ client, headers }) => client.liveVoiceStatus({ headers, query: { provider } }),
   });
 
 /** A single-use Google credential. Never cache it: each call opens one session. */
@@ -224,6 +228,17 @@ export const getLiveVoiceToken = (prepared: PreparedConnection, provider: LiveVo
     method: "POST",
     path: (urls) => urls.liveVoiceToken({ params: { provider } }),
     run: ({ client, headers }) => client.liveVoiceToken({ headers, params: { provider } }),
+  });
+
+/** One text-chat turn with a stored bot persona; the server calls the provider. */
+export const generateBotChat = (prepared: PreparedConnection, payload: BotChatRequest) =>
+  request({
+    group: "voice",
+    prepared,
+    method: "POST",
+    timeoutMs: 120_000,
+    path: (urls) => urls.botChat(),
+    run: ({ client, headers }) => client.botChat({ headers, payload }),
   });
 
 export const setLiveVoiceKey = (

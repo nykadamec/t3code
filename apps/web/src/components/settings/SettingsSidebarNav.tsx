@@ -45,6 +45,7 @@ import { T, useGT, useMessages, part, plural } from "gt-react";
 import { mcpFailuresByEnvironmentAtom } from "../../state/presentation";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { cn } from "../../lib/utils";
+import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Kbd } from "../ui/kbd";
 import { PickerRowContent } from "../ui/picker-row-content";
@@ -58,6 +59,7 @@ import {
   SidebarInput,
 } from "../ui/sidebar";
 import { scrollToSettingsTarget } from "./settingsLayout";
+import { SETTINGS_FEATURE_BADGE_LABELS, useSettingsFeatureBadges } from "./settingsFeatureNotices";
 import { useSettingsSectionPrefetch } from "./useSettingsSectionPrefetch";
 import {
   searchSettings,
@@ -158,6 +160,8 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
   // Below md the nav is an icon rail; searching expands it over the page.
   const [compactSearchOpen, setCompactSearchOpen] = useState(false);
   const isNarrow = useMediaQuery("(width < 48rem)");
+  const compactRail = isNarrow && !compactSearchOpen;
+  const featureBadges = useSettingsFeatureBadges(activePath);
   const [activeResultIndex, setActiveResultIndex] = useState(0);
   const [scrollActiveResult, setScrollActiveResult] = useState(true);
   const mcpIssues = useAtomValue(mcpFailuresByEnvironmentAtom);
@@ -532,12 +536,20 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
                           {group.paths.map((to) => {
                             const Icon = SETTINGS_SECTION_ICONS[to];
                             const isActive = activePath === to || activePath.startsWith(`${to}/`);
+                            const badge = featureBadges.get(to) ?? null;
                             return (
                               <SidebarMenuItem key={to}>
                                 <SidebarMenuButton
                                   data-settings-section={to}
                                   aria-current={isActive ? "page" : undefined}
+                                  aria-label={m(SETTINGS_NAV_LABELS[to])}
+                                  aria-description={
+                                    badge === null
+                                      ? undefined
+                                      : m(SETTINGS_FEATURE_BADGE_LABELS[badge.kind])
+                                  }
                                   isActive={isActive}
+                                  className="relative"
                                   onPointerEnter={() => preloadSection(to)}
                                   onFocus={() => preloadSection(to)}
                                   onClick={() => handleSectionClick(to)}
@@ -545,12 +557,31 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
                                   <Icon />
                                   <span
                                     className={cn(
-                                      "truncate",
+                                      "min-w-0 truncate",
                                       !compactSearchOpen && "max-md:sr-only",
                                     )}
                                   >
                                     {m(SETTINGS_NAV_LABELS[to])}
                                   </span>
+                                  {badge === null ? null : compactRail ? (
+                                    <div
+                                      aria-hidden="true"
+                                      className="pointer-events-none absolute end-1 top-1 size-2 rounded-full bg-primary"
+                                    />
+                                  ) : (
+                                    <div
+                                      aria-hidden="true"
+                                      className="ms-auto flex shrink-0 items-center"
+                                    >
+                                      <Badge
+                                        size="sm"
+                                        variant={badge.kind === "updated" ? "info" : "default"}
+                                        className="text-2xs"
+                                      >
+                                        {m(SETTINGS_FEATURE_BADGE_LABELS[badge.kind])}
+                                      </Badge>
+                                    </div>
+                                  )}
                                 </SidebarMenuButton>
                               </SidebarMenuItem>
                             );

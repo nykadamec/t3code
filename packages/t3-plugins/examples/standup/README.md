@@ -15,4 +15,4 @@ Ukazuje:
 
 ## Spuštění
 
-Zkopíruj složku do `~/.t3/plugins/example.standup`, reloadni pluginy a v command palette hledej „Shrnout standup“.
+Zkopíruj složku do aktivní složky pluginů (Settings → Plugins → **Plugins folder**) jako `example.standup`, reloadni pluginy a v command palette hledej „Shrnout standup“.

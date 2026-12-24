@@ -1247,6 +1247,8 @@ export interface DesktopBridge {
   writeClipboardPng: (png: Uint8Array) => Promise<void>;
   openSystemSettings: (pane: SystemSettingsPane) => Promise<boolean>;
   checkSystemPermission: (pane: SystemSettingsPane) => Promise<boolean>;
+  /** Asks macOS for microphone TCC access before a live-voice call opens the mic. */
+  askForMicrophoneAccess?: () => Promise<boolean>;
   probeRemoteEditors: () => Promise<readonly EditorId[]>;
   /**
    * Pastes the clipboard in the focused page of the main window, or of the thread pop-out

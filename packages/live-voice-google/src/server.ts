@@ -1,10 +1,12 @@
 /** Server half: mints single-use Google tokens. Host capabilities arrive as services, not apps/server imports. */
 import {
+  DEFAULT_BOT_CHAT_GOOGLE_MODEL,
   LiveVoiceAvailability,
   LiveVoiceError,
-  LiveVoiceKeys,
   LiveVoiceProvider,
   LiveVoiceToken,
+  type BotChatMessage,
+  type BotChatResponse,
   type LiveVoiceApiVersion,
   type SettingsSecretValue,
 } from "@t3tools/contracts";
@@ -14,6 +16,8 @@ import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 import { FetchHttpClient, HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
+import { generateGoogleChat } from "./chat.ts";
+import type { FunctionDeclaration } from "./client.ts";
 
 const MINT_LIMIT = 20;
 const MINT_WINDOW_MS = 60_000;
@@ -24,6 +28,14 @@ const NEW_SESSION_WINDOW_MS = 60_000;
 export interface LiveVoiceResolution {
   readonly model: string;
   readonly apiVersion: LiveVoiceApiVersion;
+  /** Plain-text model used by the separate bot chat. */
+  readonly chatModel?: string;
+}
+
+export interface GoogleBotChatServiceInput {
+  readonly systemInstruction: string;
+  readonly messages: ReadonlyArray<BotChatMessage>;
+  readonly tools: ReadonlyArray<FunctionDeclaration>;
 }
 
 /**
@@ -36,7 +48,7 @@ export class LiveVoiceSettings extends Context.Service<
     readonly credential: Effect.Effect<SettingsSecretValue, LiveVoiceError>;
     readonly resolution: Effect.Effect<LiveVoiceResolution, LiveVoiceError>;
     readonly setCredential: (
-      key: Redacted.Redacted<string> | null,
+      key: Redacted.Redacted<string> | SettingsSecretValue | null,
     ) => Effect.Effect<void, LiveVoiceError>;
   }
 >()("t3/liveVoice/LiveVoiceSettings") {}
@@ -91,12 +103,17 @@ const hasCredential = (value: SettingsSecretValue): boolean =>
 export class GoogleLiveVoice extends Context.Service<
   GoogleLiveVoice,
   {
-    readonly configured: Effect.Effect<LiveVoiceKeys, LiveVoiceError>;
+    readonly configured: Effect.Effect<{ readonly google: boolean }, LiveVoiceError>;
     readonly status: Effect.Effect<LiveVoiceAvailability, LiveVoiceError>;
-    readonly setKey: (key: Redacted.Redacted<string> | null) => Effect.Effect<void, LiveVoiceError>;
+    readonly setKey: (
+      key: Redacted.Redacted<string> | SettingsSecretValue | null,
+    ) => Effect.Effect<void, LiveVoiceError>;
     readonly mintToken: (
       provider: LiveVoiceProvider,
     ) => Effect.Effect<LiveVoiceToken, LiveVoiceError>;
+    readonly chat: (
+      input: GoogleBotChatServiceInput,
+    ) => Effect.Effect<BotChatResponse, LiveVoiceError>;
   }
 >()("t3/liveVoice/GoogleLiveVoice") {}
 
@@ -149,7 +166,7 @@ export const layer = Layer.effect(
       if (!key) return yield* fail("unreadable-key");
       const { model, apiVersion } = yield* settings.resolution;
       const request = HttpClientRequest.post(tokenUrl(apiVersion)).pipe(
-        HttpClientRequest.setHeader("x-goog-api-key", Redacted.value(key)),
+        HttpClientRequest.setHeader("x-goog-api-key", key),
         HttpClientRequest.bodyJsonUnsafe(tokenRequest(model, now)),
       );
       const response = yield* execute(request).pipe(Effect.mapError(() => fail("unavailable")));
@@ -165,6 +182,7 @@ export const layer = Layer.effect(
         Effect.mapError(() => fail("malformed-response")),
       );
       return LiveVoiceToken.make({
+        provider: "google",
         token: parsed.name,
         websocketUrl: streamUrl(apiVersion),
         model: qualifiedModel(model),
@@ -176,11 +194,25 @@ export const layer = Layer.effect(
       });
     });
 
+    const chat = Effect.fn("GoogleLiveVoice.chat")(function* (input: GoogleBotChatServiceInput) {
+      const value = yield* settings.credential;
+      if (!hasCredential(value)) return yield* fail("missing-key");
+      const key = yield* secrets.resolve(value);
+      if (!key) return yield* fail("unreadable-key");
+      const { model, chatModel } = yield* settings.resolution;
+      return yield* generateGoogleChat({
+        model: chatModel ?? (model.includes("live") ? DEFAULT_BOT_CHAT_GOOGLE_MODEL : model),
+        apiKey: key,
+        ...input,
+      }).pipe(Effect.provideService(HttpClient.HttpClient, http));
+    });
+
     return GoogleLiveVoice.of({
       configured,
       status,
       setKey: settings.setCredential,
       mintToken,
+      chat,
     });
   }),
 );

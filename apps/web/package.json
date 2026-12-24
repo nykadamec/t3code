@@ -92,7 +92,8 @@
     "tailwind-merge": "^3.4.0",
     "tiff": "7.1.3",
     "use-sync-external-store": "^1.6.0",
-    "zustand": "^5.0.11"
+    "zustand": "^5.0.11",
+    "@t3tools/live-voice-openai": "workspace:*"
   },
   "devDependencies": {
     "@effect/platform-node": "catalog:",

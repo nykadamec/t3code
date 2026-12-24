@@ -23,4 +23,4 @@ Vlastní nastavení se ukládá do `~/.t3/userdata/plugins.json`, nikdo jiný ho
 
 ## Instalace
 
-Zkopíruj složku do `~/.t3/plugins/example.workspace-notes`, v Settings → Plugins dej **Reload plugins** a zapni plugin. Položka „Notes“ se objeví v Extensions. Panel otevřeš v libovolném vlákně přes „Open a surface“ → Notes.
+Zkopíruj složku do aktivní složky pluginů (Settings → Plugins → **Plugins folder**) jako `example.workspace-notes`, v Settings → Plugins dej **Reload plugins** a zapni plugin. Položka „Notes“ se objeví v Extensions. Panel otevřeš v libovolném vlákně přes „Open a surface“ → Notes.

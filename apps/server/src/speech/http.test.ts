@@ -50,6 +50,7 @@ import * as VcsDriverRegistry from "../vcs/VcsDriverRegistry.ts";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
 import { speechHttpApiLayer } from "./http.ts";
 import * as MathSpeech from "./MathSpeech.ts";
+import * as LiveVoice from "./liveVoice.ts";
 import * as OpenRouterSignIn from "./OpenRouterSignIn.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 
@@ -153,10 +154,25 @@ const sourceControlRegistryLayer = Layer.effect(
   Layer.provide(serverConfigLayer),
   Layer.provide(nodeLayer),
 );
+const makeLiveVoice = () =>
+  Layer.succeed(
+    LiveVoice.LiveVoice,
+    LiveVoice.LiveVoice.of({
+      configured: Effect.succeed({ google: false, openai: false }),
+      status: (provider) =>
+        Effect.succeed({ available: false as const, provider, reason: "no_api_key" }),
+      setKey: () => Effect.void,
+      mintToken: () =>
+        Effect.die("not used"),
+      chat: () => Effect.die("not used"),
+    }),
+  );
+
 const baseDependencies = Layer.mergeAll(
   ProviderRegistry.layerEmpty,
   serverSettingsLayer,
   MathSpeech.layer,
+  makeLiveVoice(),
   ServerEnvironment.layer.pipe(
     Layer.provide(ServerSecretStore.layer),
     Layer.provide(serverSettingsLayer),

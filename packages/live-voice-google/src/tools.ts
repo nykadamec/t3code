@@ -161,6 +161,17 @@ const nonBlocking = declared("NON_BLOCKING", [
 /** The full tool set, in the order shown to Gemini. */
 export const LIVE_VOICE_TOOLS: ReadonlyArray<FunctionDeclaration> = [...blocking, ...nonBlocking];
 
+/** Tools the separate text chat can run against the open T3 thread. */
+export const BOT_CHAT_TOOL_NAMES = new Set([
+  ASK_THREAD,
+  READ_LAST_REPLY,
+  START_JOB,
+  SEND_REQUEST,
+]);
+export const BOT_CHAT_TOOLS: ReadonlyArray<FunctionDeclaration> = LIVE_VOICE_TOOLS.filter((tool) =>
+  BOT_CHAT_TOOL_NAMES.has(tool.name),
+);
+
 export const BLOCKING_TOOL_NAMES = new Set(blocking.map((tool) => tool.name));
 
 export type LiveVoiceToolResult = Record<string, string>;

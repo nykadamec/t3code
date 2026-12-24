@@ -10,6 +10,8 @@ export {
   type LiveVoiceAudioOutput,
   type LiveVoiceControllerDependencies,
   type LiveVoiceControllerState,
+  type LiveVoiceDiagnosticEntry,
+  type LiveVoiceDiagnosticLevel,
   type LiveVoiceSocket,
   type LiveVoiceTransport,
 } from "./controller.ts";

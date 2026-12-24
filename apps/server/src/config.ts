@@ -5,6 +5,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as LogLevel from "effect/LogLevel";
 import * as Path from "effect/Path";
+import * as NodeOS from "node:os";
 import type * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 
@@ -47,6 +48,8 @@ export interface ServerDerivedPaths {
   readonly workflowsDir: string;
   /** Plugin folders, one per plugin id. In the home itself, like workflows. */
   readonly pluginsDir: string;
+  /** Pre-configurable-folder location, only read once to migrate existing plugins. */
+  readonly legacyPluginsDir: string;
   readonly worktreeCheckoutCacheDir: string;
   readonly attachmentsDir: string;
   readonly browserArtifactsDir: string;
@@ -63,6 +66,33 @@ export interface ServerDerivedPaths {
 
 export interface DeriveServerPathsOptions {
   readonly baseDirIsExplicit?: boolean;
+  /** Test seam; defaults to the OS platform and the user's home folder. */
+  readonly platform?: NodeJS.Platform;
+  readonly homeDirectory?: string;
+  readonly environment?: NodeJS.ProcessEnv;
+}
+
+/**
+ * The plugins folder matches the desktop app's app-data directory so users find it in Finder
+ * next to the app's own data instead of a hidden home folder.
+ */
+export function defaultPluginsDirectory(input: {
+  readonly platform: NodeJS.Platform;
+  readonly homeDirectory: string;
+  readonly environment: NodeJS.ProcessEnv;
+  readonly join: (first: string, ...segments: ReadonlyArray<string>) => string;
+}): string {
+  const { platform, homeDirectory, environment, join } = input;
+  if (platform === "darwin") {
+    return join(homeDirectory, "Library", "Application Support", "T3 Code", "plugins");
+  }
+  if (platform === "win32") {
+    const appData =
+      environment.APPDATA?.trim() || join(homeDirectory, "AppData", "Roaming");
+    return join(appData, "T3 Code", "plugins");
+  }
+  const configHome = environment.XDG_CONFIG_HOME?.trim() || join(homeDirectory, ".config");
+  return join(configHome, "T3 Code", "plugins");
 }
 
 export class ServerConfig extends Context.Service<
@@ -165,6 +195,12 @@ export const deriveServerPaths = Effect.fn(function* (
   const logsDir = join(stateDir, "logs");
   const providerLogsDir = join(logsDir, "provider");
   const providerStatusCacheDir = join(baseDir, "caches");
+  const pluginsDir = defaultPluginsDirectory({
+    platform: options.platform ?? process.platform,
+    homeDirectory: options.homeDirectory ?? NodeOS.homedir(),
+    environment: options.environment ?? process.env,
+    join,
+  });
   return {
     stateDir,
     dbPath,
@@ -174,7 +210,8 @@ export const deriveServerPaths = Effect.fn(function* (
     providerStatusCacheDir,
     worktreesDir: join(baseDir, "worktrees"),
     workflowsDir: join(baseDir, "workflows"),
-    pluginsDir: join(baseDir, "plugins"),
+    pluginsDir,
+    legacyPluginsDir: join(baseDir, "plugins"),
     worktreeCheckoutCacheDir: join(providerStatusCacheDir, "worktree-checkouts"),
     attachmentsDir,
     browserArtifactsDir: join(stateDir, "browser-artifacts"),
@@ -246,7 +283,11 @@ const makeTest = Effect.fn("ServerConfig.makeTest")(function* (
       : // macOS temp dirs live under the /var -> /private/var symlink; storage cleanup's
         // symlink guards compare resolved paths, so generated test dirs must be real paths.
         yield* fs.realPath(yield* fs.makeTempDirectoryScoped({ prefix: baseDirOrPrefix.prefix }));
-  const derivedPaths = yield* deriveServerPaths(baseDir, devUrl);
+  // Keep test homes inside the temp baseDir so tests never create folders in the real home.
+  const derivedPaths = yield* deriveServerPaths(baseDir, devUrl, {
+    platform: "darwin",
+    homeDirectory: baseDir,
+  });
   yield* ensureServerDirectories(derivedPaths);
 
   return ServerConfig.of({

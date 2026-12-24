@@ -30,8 +30,21 @@ export const PluginSummary = Schema.Struct({
 });
 export type PluginSummary = typeof PluginSummary.Type;
 
+/** Where plugins are read from, and why a configured folder could not be used. */
+export const PluginFolder = Schema.Struct({
+  /** Folder the server actually reads now; falls back to the default folder on invalid settings. */
+  path: Schema.String,
+  defaultPath: Schema.String,
+  configuredPath: Schema.String,
+  isDefault: Schema.Boolean,
+  /** Null, or a readable message when the configured folder was rejected or migration partly failed. */
+  error: Schema.NullOr(Schema.String),
+});
+export type PluginFolder = typeof PluginFolder.Type;
+
 export const PluginList = Schema.Struct({
   plugins: Schema.Array(PluginSummary),
+  folder: Schema.optionalKey(PluginFolder),
 });
 export type PluginList = typeof PluginList.Type;
 
@@ -56,3 +69,15 @@ export const PluginSetPageVisibleInput = Schema.Struct({
   visible: Schema.Boolean,
 });
 export type PluginSetPageVisibleInput = typeof PluginSetPageVisibleInput.Type;
+
+export const PluginCreateInput = Schema.Struct({
+  name: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(120)),
+});
+export type PluginCreateInput = typeof PluginCreateInput.Type;
+
+export const PluginCreateResult = Schema.Struct({
+  pluginId: Schema.NullOr(Schema.String),
+  error: Schema.NullOr(Schema.String),
+  list: PluginList,
+});
+export type PluginCreateResult = typeof PluginCreateResult.Type;

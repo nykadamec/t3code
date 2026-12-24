@@ -89,6 +89,8 @@ export function makeReplayServerConfig(
     const environmentThemesDir = path.join(stateDir, "themes");
     const worktreesDir = path.join(baseDir, "worktrees");
     const providerStatusCacheDir = path.join(baseDir, "caches");
+    const pluginsDir = path.join(baseDir, "app-data", "plugins");
+    const legacyPluginsDir = path.join(baseDir, "plugins");
 
     for (const directory of [
       stateDir,
@@ -99,6 +101,8 @@ export function makeReplayServerConfig(
       environmentThemesDir,
       worktreesDir,
       providerStatusCacheDir,
+      pluginsDir,
+      legacyPluginsDir,
     ]) {
       yield* fs.makeDirectory(directory, { recursive: true });
     }
@@ -132,6 +136,8 @@ export function makeReplayServerConfig(
       desktopBootstrapToken: undefined,
       autoBootstrapProjectFromCwd: false,
       logWebSocketEvents: false,
+      liveVoiceModel: "gemini-3.8-live",
+      liveVoiceApiVersion: "v1alpha",
       stateDir,
       dbPath: path.join(stateDir, "state.sqlite"),
       keybindingsConfigPath: path.join(stateDir, "keybindings.json"),
@@ -140,6 +146,8 @@ export function makeReplayServerConfig(
       worktreesDir,
       worktreeCheckoutCacheDir: path.join(providerStatusCacheDir, "worktree-checkouts"),
       workflowsDir: path.join(baseDir, "workflows"),
+      pluginsDir,
+      legacyPluginsDir,
       attachmentsDir,
       browserArtifactsDir: path.join(stateDir, "browser-artifacts"),
       environmentThemesDir,

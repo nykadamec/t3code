@@ -4,7 +4,7 @@ Soubor `t3-plugin.json` v kořeni složky pluginu. Známé pole jsou níže; nez
 
 | Pole                                                   | Typ                                                 | Povinné                   | Význam                                                                    |
 | ------------------------------------------------------ | --------------------------------------------------- | ------------------------- | ------------------------------------------------------------------------- |
-| `id`                                                   | string                                              | ano                       | `^[a-z0-9][a-z0-9._-]*$`, max 128; zároveň název složky v `~/.t3/plugins` |
+| `id`                                                   | string                                              | ano                       | `^[a-z0-9][a-z0-9._-]*$`, max 128; zároveň název složky v aktivní složce pluginů |
 | `name`                                                 | string                                              | ano                       | Zobrazovaný název, 1–160 znaků                                            |
 | `version`                                              | string                                              | ano                       | semver, např. `1.2.0`                                                     |
 | `apiVersion`                                           | `1`                                                 | ano                       | Verze Plugin API; vyšší hodnotu host odmítne s „needs a newer T3 Code“    |

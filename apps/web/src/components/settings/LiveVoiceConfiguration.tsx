@@ -4,7 +4,7 @@ import { getLiveVoiceKeys, setLiveVoiceKey } from "@t3tools/client-runtime/voice
 import {
   AuthSettingsWriteScope,
   CloudSpeechApiKey,
-  LIVE_VOICE_LABELS,
+  type LiveVoiceProvider,
   type SettingsSecretValue,
 } from "@t3tools/contracts";
 import * as Atom from "effect/reactivity/Atom";
@@ -13,7 +13,7 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { useId, useState } from "react";
-import { T, useGT, Var } from "gt-react";
+import { T, msg, useGT, useMessages, Var } from "gt-react";
 
 import {
   inEnvironmentSpeechRuntime,
@@ -43,21 +43,26 @@ function useKeyPresence(prepared: PreparedConnection | null) {
   return [useAtomValue(atom), useAtomRefresh(atom)] as const;
 }
 
-/** Manage the Gemini Live key on the selected environment. */
+/** Manage a live-voice provider key on the selected environment. */
 export function LiveVoiceConfiguration({
   environment,
+  provider,
   active,
   close,
   onEnable,
 }: {
   environment: Pick<EnvironmentPresentation, "environmentId" | "label" | "serverConfig">;
+  provider: LiveVoiceProvider;
   active: boolean;
   close: () => void;
   onEnable: () => void;
 }) {
   const gt = useGT();
+  const m = useMessages();
   const id = environment.environmentId;
-  const name = LIVE_VOICE_LABELS.google;
+  const providerName = provider === "google" ? m(msg`Google`) : m(msg`OpenAI`);
+  const productName =
+    provider === "google" ? m(msg`Google Gemini Live`) : m(msg`OpenAI Realtime`);
   const formId = useId();
   const prepared = Option.getOrNull(usePreparedConnection(id));
   const canManage = useEnvironmentScope(id, AuthSettingsWriteScope);
@@ -66,22 +71,27 @@ export function LiveVoiceConfiguration({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [remove, setRemove] = useState(false);
-  const saved = AsyncResult.isSuccess(presence) ? presence.value?.google : undefined;
+  const saved = AsyncResult.isSuccess(presence)
+    ? presence.value
+      ? presence.value[provider]
+      : undefined
+    : undefined;
   const hasDraft = isApiKey(draft.trim());
   const canSubmit = remove || hasDraft || (saved === true && !active);
   const connected = canManage && prepared !== null;
+  const apiKeyLabel = m(msg`${{ provider: providerName }} API key`);
 
   const save = async (value: SettingsSecretValue | null, enable: boolean) => {
     if (!prepared || !canManage || busy) return;
     setBusy(true);
     setError("");
     try {
-      await runEnvironmentSpeech(setLiveVoiceKey(prepared, "google", value));
+      await runEnvironmentSpeech(setLiveVoiceKey(prepared, provider, value));
       refresh();
       if (enable) onEnable();
       close();
     } catch {
-      setError(gt("Couldn’t save this change. Check your connection and try again."));
+      setError(m(msg`Couldn’t save this change. Check your connection and try again.`));
     }
     setBusy(false);
   };
@@ -92,20 +102,21 @@ export function LiveVoiceConfiguration({
         <DialogHeader>
           <DialogTitle>
             {remove
-              ? gt("Remove the {company} key?", { company: "Google" })
+              ? m(msg`Remove the ${{ company: providerName }} key?`)
               : active
-                ? gt("Manage {company} key", { company: "Google" })
-                : gt("Use {name} for live voice?", { name })}
+                ? m(msg`Manage ${{ company: providerName }} key`)
+                : m(msg`Use ${{ name: productName }} for live voice?`)}
           </DialogTitle>
           <DialogDescription>
             {remove
-              ? gt("Live voice on {environment} will stop until a key is added again.", {
-                  environment: environment.label,
-                })
-              : gt(
-                  "Google bills live conversations by the minute. The key stays on {environment}; this device gets only a short-lived token.",
-                  { environment: environment.label },
-                )}
+              ? m(msg`Live voice on ${{ environment: environment.label }} will stop until a key is added again.`)
+              : provider === "google"
+                ? m(
+                    msg`Google bills live conversations by the minute. The key stays on ${{ environment: environment.label }}; this device gets only a short-lived token.`,
+                  )
+                : m(
+                    msg`OpenAI bills live conversations to your OpenAI account. The key stays on ${{ environment: environment.label }}; this device gets only a short-lived token.`,
+                  )}
           </DialogDescription>
         </DialogHeader>
         {!remove && (
@@ -130,13 +141,13 @@ export function LiveVoiceConfiguration({
                     void save(remove ? null : hasDraft ? draft.trim() : null, !active);
                 }}
               >
-                <Label htmlFor="live-voice-key">{gt("Google API key")}</Label>
+                <Label htmlFor="live-voice-key">{apiKeyLabel}</Label>
                 <SecretInput
                   id="live-voice-key"
                   name="key"
-                  aria-label={gt("Google API key")}
+                  aria-label={apiKeyLabel}
                   autoFocus
-                  placeholder={gt("Enter API key")}
+                  placeholder={gt`Enter API key`}
                   value={draft}
                   configured={saved === true}
                   disabled={busy}
@@ -145,10 +156,10 @@ export function LiveVoiceConfiguration({
                 />
                 <p className="text-sm text-muted-foreground">
                   {saved && !draft
-                    ? gt("Leave blank to keep the saved key.")
-                    : gt("Anyone with voice access to {environment} can bill this key.", {
-                        environment: environment.label,
-                      })}
+                    ? m(msg`Leave blank to keep the saved key.`)
+                    : m(
+                        msg`Anyone with voice access to ${{ environment: environment.label }} can bill this key.`,
+                      )}
                 </p>
               </form>
             )}
@@ -176,7 +187,11 @@ export function LiveVoiceConfiguration({
           </Button>
           {connected && (remove || hasDraft || (saved && !active)) && (
             <Button type="submit" form={formId} size="sm" disabled={busy || !canSubmit}>
-              {remove ? gt("Remove key") : active ? gt("Save") : gt("Save and enable")}
+              {remove
+                ? m(msg`Remove key`)
+                : active
+                  ? m(msg`Save`)
+                  : m(msg`Save and enable`)}
             </Button>
           )}
         </DialogFooter>

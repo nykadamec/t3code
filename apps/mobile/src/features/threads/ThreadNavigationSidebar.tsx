@@ -42,6 +42,7 @@ import {
   useThreadListOnScreen,
 } from "../../state/threads";
 import { useThreadListShelfPreferences } from "./use-thread-list-shelf-preferences";
+import { RunningSubagentsSection } from "./RunningSubagentsSection";
 import { useThreadListNow } from "./use-thread-list-now";
 import { usePendingThreadOrder } from "../../state/thread-order";
 import { threadListEnvironmentsAtom } from "../../state/presentation";
@@ -209,6 +210,14 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   const activeNewTask = useActiveNewTask();
   const queuedThreadKeys = useQueuedThreadKeys();
   const selectDetail = useSelectWorkspaceDetail();
+  const openRunningSubagent = (shell: EnvironmentThreadShell) =>
+    selectDetail({
+      name: "Thread",
+      params: {
+        environmentId: String(shell.environmentId),
+        threadId: String(shell.id),
+      },
+    });
   const { confirmDeletePendingTask } = usePendingTaskListActions((params) =>
     selectDetail({ name: "Thread", params }),
   );
@@ -834,6 +843,12 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     return (
       <>
         {header}
+        {searching ? null : (
+          <RunningSubagentsSection
+            projectScopes={projectScopes}
+            onOpenThread={openRunningSubagent}
+          />
+        )}
         <View ref={bindContainer} className="flex-1">
           <SwipeableScrollGateProvider enabled={swipeEnabled}>
             <GestureDetector gesture={sidebarScrollGesture}>
@@ -901,6 +916,12 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
           overflow: "hidden",
         }}
       >
+        {searching ? null : (
+          <RunningSubagentsSection
+            projectScopes={projectScopes}
+            onOpenThread={openRunningSubagent}
+          />
+        )}
         {listItems.length === 0 ? (
           <View className="flex-1 items-center justify-center">{listEmpty}</View>
         ) : (

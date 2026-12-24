@@ -91,6 +91,8 @@ import {
   EnvironmentSpeechPostProcessingResult,
   EnvironmentSpeechStatus,
   EnvironmentSpeechTranscriptionResult,
+  BotChatRequest,
+  BotChatResponse,
   LiveVoiceAvailability,
   LiveVoiceError,
   LiveVoiceKeys,
@@ -1116,6 +1118,7 @@ export class EnvironmentVoiceHttpApi extends HttpApiGroup.make("voice")
   .add(
     HttpApiEndpoint.get("liveVoiceStatus", "/api/voice/live/status", {
       headers: OptionalBearerHeaders,
+      query: Schema.Struct({ provider: Schema.optionalKey(LiveVoiceProvider) }),
       success: LiveVoiceAvailability,
       error: [...EnvironmentScopedOperationErrors, LiveVoiceError],
     }).middleware(EnvironmentAuthenticatedAuth),
@@ -1125,6 +1128,14 @@ export class EnvironmentVoiceHttpApi extends HttpApiGroup.make("voice")
       headers: OptionalBearerHeaders,
       params: Schema.Struct({ provider: LiveVoiceProvider }),
       success: LiveVoiceToken,
+      error: [...EnvironmentScopedOperationErrors, LiveVoiceError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("botChat", "/api/voice/live/chat", {
+      headers: OptionalBearerHeaders,
+      payload: BotChatRequest,
+      success: BotChatResponse,
       error: [...EnvironmentScopedOperationErrors, LiveVoiceError],
     }).middleware(EnvironmentAuthenticatedAuth),
   )

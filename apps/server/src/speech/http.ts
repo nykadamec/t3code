@@ -34,7 +34,7 @@ import * as CloudSpeech from "./CloudSpeech.ts";
 import * as OpenRouterSignIn from "./OpenRouterSignIn.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as LocalSpeechSynthesis from "./LocalSpeechSynthesis.ts";
-import * as GoogleLiveVoiceService from "@t3tools/live-voice-google/server";
+import * as LiveVoiceService from "./liveVoice.ts";
 import * as SpeechService from "./SpeechService.ts";
 import * as MathSpeech from "./MathSpeech.ts";
 import * as SpeechSynthesisStreams from "./synthesisStreams.ts";
@@ -163,7 +163,7 @@ export const speechHttpApiLayer = HttpApiBuilder.group(
           LocalSynthesisInstallFailed: (error) => failEnvironmentInternal("internal_error", error),
         }),
       );
-    const live = yield* GoogleLiveVoiceService.GoogleLiveVoice;
+    const live = yield* LiveVoiceService.LiveVoice;
     const postProcessing = yield* SpeechPostProcessing.SpeechPostProcessing;
     const guard = Effect.fnUntraced(function* (
       endpoint: string,
@@ -385,15 +385,16 @@ export const speechHttpApiLayer = HttpApiBuilder.group(
         "setLiveVoiceKey",
         Effect.fn("environment.voice.setLiveVoiceKey")(function* (args) {
           yield* guard(args.endpoint.name, AuthSettingsWriteScope);
+          const { provider } = args.params;
           const { key } = args.payload;
-          const value = key === null || Redacted.isRedacted(key) ? "" : key;
+          const value = key === null ? "" : Redacted.isRedacted(key) ? Redacted.value(key) : key;
           for (const scope of requiredScopesForServerSettingsPatch({
-            liveVoiceCredentials: { google: value },
+            liveVoiceCredentials: { [provider]: value },
           })) {
             yield* requireEnvironmentScope(scope);
           }
           yield* live
-            .setKey(key)
+            .setKey(provider, key)
             .pipe(Effect.catch((error) => failEnvironmentInternal("internal_error", error)));
         }),
       )
@@ -401,7 +402,7 @@ export const speechHttpApiLayer = HttpApiBuilder.group(
         "liveVoiceStatus",
         Effect.fn("environment.voice.liveVoiceStatus")(function* (args) {
           yield* guard(args.endpoint.name);
-          return yield* live.status;
+          return yield* live.status(args.query.provider ?? "google");
         }),
       )
       .handle(
@@ -409,6 +410,13 @@ export const speechHttpApiLayer = HttpApiBuilder.group(
         Effect.fn("environment.voice.liveVoiceToken")(function* (args) {
           yield* guard(args.endpoint.name);
           return yield* live.mintToken(args.params.provider);
+        }),
+      )
+      .handle(
+        "botChat",
+        Effect.fn("environment.voice.botChat")(function* (args) {
+          yield* guard(args.endpoint.name);
+          return yield* live.chat(args.payload);
         }),
       )
       .handle(

@@ -22,6 +22,7 @@ export {
   getLiveVoiceKeys,
   getLiveVoiceStatus,
   getLiveVoiceToken,
+  generateBotChat,
   requireCloudSpeechKey,
   setCloudSpeechKey,
   startOpenRouterSignIn,
